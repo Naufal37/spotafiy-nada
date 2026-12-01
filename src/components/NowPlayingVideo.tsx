@@ -24,12 +24,17 @@ export function NowPlayingVideo({
 }: NowPlayingVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const positionRef = useRef(positionMs);
+  const isPlayingRef = useRef(isPlaying);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     positionRef.current = positionMs;
   }, [positionMs]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   // Video tanpa suara. Suara lagu yang dipakai supaya tidak dobel.
   useEffect(() => {
@@ -69,6 +74,7 @@ export function NowPlayingVideo({
       : positionRef.current / 1000;
     if (Math.abs(video.currentTime - target) > 0.1) video.currentTime = target;
     setLoading(false);
+    if (isPlayingRef.current) void video.play().catch(() => undefined);
   }, []);
 
   const src = track.mvUrl ?? '';
