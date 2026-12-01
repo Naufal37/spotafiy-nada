@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Track, ViewId } from './types';
 import { useAuth } from './lib/auth-context';
 import { useLibrary } from './lib/library';
 import { usePlayer } from './lib/player';
 import { loadLocalTracks } from './lib/localMusic';
+import { loadSupabaseTracks, mergeTracks } from './lib/supabaseTracks';
 import { loadDiscovery, SpotifyApiError } from './lib/spotify';
 import { vibeFor } from './lib/vibe';
 import { Sidebar } from './components/Sidebar';
@@ -11,6 +12,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SidePanel, type SideTab } from './components/SidePanel';
 import { VibeMetrics } from './components/VibeMetrics';
+import { VideoModal } from './components/VideoModal';
 import { IconClose, IconMenu, IconSearch, IconSpotify } from './components/Icons';
 import { HomeView } from './views/HomeView';
 import { LibraryView } from './views/LibraryView';
@@ -28,6 +30,7 @@ export function AppShell() {
   const [toast, setToast] = useState<string | null>(null);
   const [setupDismissed, setSetupDismissed] = useState(false);
   const [loginHintDismissed, setLoginHintDismissed] = useState(false);
+  const [videoTrack, setVideoTrack] = useState<Track | null>(null);
 
   const [localTracks, setLocalTracks] = useState<Track[]>([]);
   const [discovery, setDiscovery] = useState<Track[]>([]);
@@ -37,6 +40,14 @@ export function AppShell() {
   const current = player.current;
 
   const notify = useCallback((message: string) => setToast(message), []);
+  const lastAuthError = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (auth.error && auth.error !== lastAuthError.current) {
+      lastAuthError.current = auth.error;
+      notify(auth.error);
+    }
+  }, [auth.error, notify]);
 
   useEffect(() => {
     if (!toast) return;
@@ -52,9 +63,14 @@ export function AppShell() {
 
   useEffect(() => {
     let alive = true;
-    void loadLocalTracks().then((tracks) => {
+    void (async () => {
+      const [remote, local] = await Promise.all([
+        loadSupabaseTracks().catch(() => null),
+        loadLocalTracks(),
+      ]);
+      const tracks = remote ? mergeTracks(local, remote) : local;
       if (alive) setLocalTracks(tracks);
-    });
+    })();
     return () => {
       alive = false;
     };
@@ -133,12 +149,16 @@ export function AppShell() {
     notify(wasFavorite ? 'Dihapus dari favorit.' : 'Disimpan ke favorit.');
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!auth.clientId) {
       notify('SPOTIFY_CLIENT_ID belum diisi di server.');
       return;
     }
-    auth.login();
+    try {
+      await auth.login();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal memulai login Spotify.');
+    }
   };
 
   const handleLogout = () => {
@@ -251,6 +271,7 @@ export function AppShell() {
             <HomeView
               localTracks={localTracks}
               onPlayLocal={(index) => player.playQueue(localTracks, index)}
+              onWatch={setVideoTrack}
               discovery={discovery}
               loading={discoveryLoading}
               error={discoveryError}
@@ -364,6 +385,14 @@ export function AppShell() {
             <IconClose size={14} />
           </button>
         </div>
+      ) : null}
+
+      {videoTrack ? (
+        <VideoModal
+          title={videoTrack.title}
+          src={videoTrack.mvUrl ?? null}
+          onClose={() => setVideoTrack(null)}
+        />
       ) : null}
     </div>
   );

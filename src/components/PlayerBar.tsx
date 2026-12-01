@@ -74,7 +74,7 @@ export function PlayerBar({
   const modeLabel = hasBakedEffects ? '10D' : hasStems ? 'Split' : '10D';
   const engineLabel =
     engine === 'raw'
-      ? '10D · Lagu import'
+      ? '10D · Audio lokal'
       : engine === 'spotify'
       ? sdkStatus === 'ready'
         ? 'Spotify Premium'
@@ -85,8 +85,8 @@ export function PlayerBar({
           : 'Stem (split mati)'
         : engine === 'local'
           ? spatial
-            ? '10D · Lagu import'
-            : 'Lagu import'
+            ? '10D · Audio lokal'
+            : 'Audio lokal'
           : engine === 'preview'
             ? 'Preview 30 detik'
             : 'Pemutar siap';
@@ -252,7 +252,7 @@ export function PlayerBar({
                 ? 'Vokal kiri, instrumen kanan — bergantian tiap 10 detik'
                 : track?.streamUrl
                   ? 'Efek 10D binaural: orbit ~8 detik, bass tetap tengah'
-                  : 'Efek 10D hanya untuk lagu import'
+                  : 'Efek 10D tersedia untuk audio lokal'
           }
         >
           {modeLabel}

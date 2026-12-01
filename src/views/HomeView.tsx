@@ -6,6 +6,7 @@ import { IconPlay, IconRefresh, IconSearch } from '../components/Icons';
 interface HomeViewProps {
   localTracks: Track[];
   onPlayLocal: (index: number) => void;
+  onWatch: (track: Track) => void;
   discovery: Track[];
   loading: boolean;
   error: string | null;
@@ -20,6 +21,7 @@ interface HomeViewProps {
 export function HomeView({
   localTracks,
   onPlayLocal,
+  onWatch,
   discovery,
   loading,
   error,
@@ -74,15 +76,11 @@ export function HomeView({
         <section className="content-section" aria-labelledby="local-title">
           <div className="section-head">
             <div>
-              <h2 className="section-title" id="local-title">Lagu import</h2>
-              <p className="section-sub">
-                Koleksi lokal. Lagu yang sudah dipisah memutar vokal dan instrumen bergantian di
-                telinga kiri/kanan; sisanya memakai efek 10D binaural (orbit ~8 detik, bass tetap di
-                tengah). Lagu berlabel 10D dari file sudah punya efek dan diputar apa adanya.
-              </p>
+              <h2 className="section-title" id="local-title">Koleksi 10D</h2>
+              <p className="section-sub">Audio pilihan dengan efek 10D. Pakai headphone untuk hasil terbaik.</p>
             </div>
           </div>
-          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} />
+          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} onWatch={onWatch} />
         </section>
       ) : null}
 

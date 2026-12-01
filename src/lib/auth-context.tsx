@@ -23,7 +23,8 @@ interface AuthApi {
   clientId: string | null;
   me: SpotifyMe | null;
   premium: boolean;
-  login: () => void;
+  error: string | null;
+  login: () => Promise<void>;
   logout: () => void;
 }
 
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clientId: null,
   });
   const [me, setMe] = useState<SpotifyMe | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const bootstrapped = useRef(false);
 
   useEffect(() => {
@@ -71,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const token = await getAccessToken(serverConfig.clientId);
             if (token && alive) setMe(await fetchMe(token));
           }
-        } catch {
-          /* token gagal: biarkan user jalan tanpa login */
+        } catch (err) {
+          if (alive) setError(err instanceof Error ? err.message : 'Login Spotify gagal.');
         }
       }
 
@@ -84,14 +86,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(() => {
+  const login = useCallback(async () => {
     if (!config.clientId) return;
-    void beginLogin(config.clientId);
+    setError(null);
+    await beginLogin(config.clientId);
   }, [config.clientId]);
 
   const logout = useCallback(() => {
     clearAuth();
     setMe(null);
+    setError(null);
   }, []);
 
   const value = useMemo<AuthApi>(
@@ -101,10 +105,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clientId: config.clientId,
       me,
       premium: me?.product === 'premium',
+      error,
       login,
       logout,
     }),
-    [ready, config, me, login, logout],
+    [ready, config, me, error, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

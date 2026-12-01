@@ -3,8 +3,9 @@
 Pemutar musik dengan antarmuka gelap ala **Spotify Web Player**: sidebar
 navigasi, bilah pemutar bawah, panel lirik/antrean, pencarian, Home, dan
 Playlists. Katalog lagu diambil dari **Spotify Web API**, lirik dari **LRCLIB**,
-dan semua data pribadi (favorit, playlist, riwayat, volume) disimpan di
-`localStorage` browser — tanpa akun sendiri, tanpa database.
+dan data pribadi (favorit, playlist, riwayat, volume) disimpan di `localStorage`
+browser. Koleksi 10D lokal bisa diambil dari manifest atau (opsional) dari
+Supabase untuk cover audio + MV/dance.
 
 Desain mengikuti spesifikasi Spotify (`design.md`): kanvas `#121212`,
 color-blocking tanpa shadow, tombol pill, tipografi dan skala spacing yang
@@ -16,8 +17,9 @@ konsisten.
 - Spotify Web API lewat proxy serverless `/api/spotify` (Client Secret aman di server)
 - Web Playback SDK (butuh Spotify Premium) + fallback preview 30 detik
 - LRCLIB untuk lirik (tanpa API key)
-- Lagu import lokal dari `public/audio/imports/` + efek 10D (Web Audio API,
-  model dari NEON – A2O LITE); file yang efeknya sudah ada diputar apa adanya
+- Koleksi 10D lokal + efek 10D (Web Audio API, model dari NEON – A2O LITE);
+  file yang efeknya sudah ada diputar apa adanya
+- Supabase opsional: tabel `tracks` + bucket `media` untuk cover, audio, dan MV
 
 ## Menjalankan lokal
 
@@ -32,7 +34,12 @@ konsisten.
    ```env
    SPOTIFY_CLIENT_ID=...
    SPOTIFY_CLIENT_SECRET=...
+   VITE_SUPABASE_URL=...       # opsional
+   VITE_SUPABASE_ANON_KEY=...  # opsional
    ```
+
+   Supabase: jalankan `supabase/schema.sql`, lalu isi URL + anon key. Tanpa itu,
+   koleksi lokal dibaca dari `public/audio/imports/manifest.json`.
 
 3. Jalankan:
 
@@ -77,15 +84,16 @@ Catatan:
 Vercel:
 
 1. Import repo, Framework Preset **Vite** (sudah diatur di `vercel.json`).
-2. Tambahkan Environment Variables `SPOTIFY_CLIENT_ID` dan `SPOTIFY_CLIENT_SECRET`.
+2. Tambahkan Environment Variables `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
+   dan (opsional) `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 3. Deploy. Tambahkan domain hasil deploy ke Redirect URI aplikasi Spotify.
 4. `/api/config` dipakai frontend untuk tahu apakah Spotify sudah dikonfigurasi;
    `/api/spotify` adalah proxy dengan allowlist endpoint dan cache 120 detik.
 
 ## Batasan yang disengaja
 
-- Tidak ada login admin, upload via browser, atau database sendiri. Lagu import
-  ditaruh manual di `public/audio/imports/` lalu didaftarkan di `manifest.json`.
+- Tidak ada login admin atau upload via browser. Koleksi lokal dikelola manual
+  lewat `manifest.json` atau tabel Supabase; file disimpan di Storage/folder publik.
 - Tidak ada lirik karangan: kalau LRCLIB tidak punya lagunya, panel kosong.
 - Tidak ada tombol dekoratif: semua kontrol berfungsi, dan yang belum ada
   sumbernya diberi label jelas.
@@ -106,7 +114,7 @@ Vercel:
 api/            endpoint serverless (config + proxy Spotify), mandiri tanpa import lokal
 src/
   components/   sidebar, player bar, side panel, search, cards, icons
-  lib/          auth PKCE, player, library, storage, lyrics, vibe, spotify client
+  lib/          auth PKCE, player, library, storage, lyrics, vibe, spotify, supabase
   views/        Home, Library (Playlists)
   styles/       token & seluruh styling Spotify-inspired
 ```

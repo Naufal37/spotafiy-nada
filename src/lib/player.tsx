@@ -247,7 +247,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
         if (!isActive(element)) return;
         setError(
           engineRef.current === 'local' || engineRef.current === 'raw'
-            ? 'Lagu import gagal dimuat. Cek nama file di manifest.json.'
+            ? 'Audio lokal gagal dimuat. Cek file di folder audio/imports.'
             : engineRef.current === 'stems'
               ? 'Stem vokal/instrumen gagal dimuat. Cek manifest.json.'
               : 'Preview lagu ini gagal dimuat.',
@@ -720,7 +720,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
           setEngine('idle');
           setError(
             track.streamUrl
-              ? 'Lagu import gagal diputar. Cek file di folder public/audio/imports.'
+              ? 'Audio lokal gagal diputar. Cek file di folder audio/imports.'
               : track.previewUrl
                 ? 'Lagu ini gagal diputar.'
                 : 'Lagu ini tidak punya preview, dan pemutar Premium belum aktif. Login Spotify Premium untuk memutar lagu utuh.',
