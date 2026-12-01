@@ -22,6 +22,10 @@ lokal, bukan Spotify. Jalur lokal bisa diproses Web Audio, jadi efek 10D
 
 `durationMs` tidak wajib — aplikasi membaca durasi dari metadata file.
 
+`file` juga boleh berupa URL penuh (mis. file di Supabase Storage). URL dipakai
+apa adanya tanpa diubah, jadi lagu bisa dititipkan di storage tanpa menyalin
+file besar ke folder `public/`.
+
 ## Stem vokal / instrumen
 
 Kalau lagu sudah dipisah (misalnya dengan Demucs), tambahkan `stems`:
@@ -57,10 +61,10 @@ tanpa `AudioContext` / HRTF / stem, dan tombol efek di pemutar dinonaktifkan:
 
 ```json
 {
-  "id": "a2o-lite-neon-10d",
-  "title": "NEON",
-  "artist": "A2O LITE",
-  "file": "a2o-lite-neon-10d.mp3",
+  "id": "lagu-10d",
+  "title": "Judul Lagu",
+  "artist": "Nama Artis",
+  "file": "lagu-10d.mp3",
   "durationMs": 208820,
   "preserveEffects": true
 }

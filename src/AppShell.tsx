@@ -129,14 +129,12 @@ export function AppShell() {
   const handleWatch = (track: Track) => {
     if (!track.mvUrl) return;
 
-    // Pastikan lagu yang tampil = lagu pemilik MV. Audio 10D dihentikan;
-    // suara MV diambil dari elemen video agar sinkron.
+    // Satu sumber suara: lagu. Kalau MV dibuka dari lagu lain, lagunya ikut
+    // dipilih dan diputar; video mengikuti posisi lagu tanpa suara sendiri.
     if (current?.id !== track.id) {
       const index = localTracks.findIndex((item) => item.id === track.id);
-      if (index >= 0) player.select(track, localTracks);
-      else player.select(track);
+      if (index >= 0) player.playQueue(localTracks, index);
     }
-    player.pause();
     setVideoTrackId(track.id);
     setSideTab('lyrics');
     setDrawerOpen(true);
@@ -299,7 +297,6 @@ export function AppShell() {
             <HomeView
               localTracks={localTracks}
               onPlayLocal={(index) => player.playQueue(localTracks, index)}
-              onWatch={handleWatch}
               discovery={discovery}
               loading={discoveryLoading}
               error={discoveryError}
@@ -373,7 +370,9 @@ export function AppShell() {
             <NowPlayingVideo
               key={videoTrack.id}
               track={videoTrack}
-              onStart={player.pause}
+              isPlaying={player.isPlaying}
+              positionMs={player.positionMs}
+              onToggle={player.toggle}
               onClose={() => setVideoTrackId(null)}
             />
           ) : null}

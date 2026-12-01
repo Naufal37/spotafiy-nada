@@ -40,6 +40,8 @@ function isEntry(value: unknown): value is LocalTrackEntry {
 }
 
 function audioUrl(file: string): string {
+  // Manifest boleh menunjuk ke file lokal atau URL storage (mis. Supabase).
+  if (/^https?:\/\//i.test(file)) return file;
   return `/audio/imports/${encodeURIComponent(file)}`;
 }
 

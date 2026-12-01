@@ -5,10 +5,9 @@ import { IconPlay } from './Icons';
 interface TrackGridProps {
   tracks: Track[];
   onPlay: (index: number) => void;
-  onWatch?: (track: Track) => void;
 }
 
-export function TrackGrid({ tracks, onPlay, onWatch }: TrackGridProps) {
+export function TrackGrid({ tracks, onPlay }: TrackGridProps) {
   return (
     <div className="track-grid">
       {tracks.map((track, index) => (
@@ -31,16 +30,6 @@ export function TrackGrid({ tracks, onPlay, onWatch }: TrackGridProps) {
               <IconPlay size={16} />
             </span>
           </button>
-          {track.mvUrl && onWatch ? (
-            <button
-              type="button"
-              className="track-card__mv"
-              onClick={() => onWatch(track)}
-              aria-label={`Tonton MV ${track.title}`}
-            >
-              MV
-            </button>
-          ) : null}
         </div>
       ))}
     </div>

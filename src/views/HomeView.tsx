@@ -6,7 +6,6 @@ import { IconPlay, IconRefresh, IconSearch } from '../components/Icons';
 interface HomeViewProps {
   localTracks: Track[];
   onPlayLocal: (index: number) => void;
-  onWatch: (track: Track) => void;
   discovery: Track[];
   loading: boolean;
   error: string | null;
@@ -21,7 +20,6 @@ interface HomeViewProps {
 export function HomeView({
   localTracks,
   onPlayLocal,
-  onWatch,
   discovery,
   loading,
   error,
@@ -76,11 +74,11 @@ export function HomeView({
         <section className="content-section" aria-labelledby="local-title">
           <div className="section-head">
             <div>
-              <h2 className="section-title" id="local-title">Koleksi 10D</h2>
-              <p className="section-sub">Audio pilihan dengan efek 10D. Pakai headphone untuk hasil terbaik.</p>
+              <h2 className="section-title" id="local-title">Koleksi</h2>
+              <p className="section-sub">Lagu pilihan dari koleksimu. Pakai headphone untuk hasil terbaik.</p>
             </div>
           </div>
-          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} onWatch={onWatch} />
+          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} />
         </section>
       ) : null}
 

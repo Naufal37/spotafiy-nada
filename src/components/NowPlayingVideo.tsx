@@ -1,47 +1,75 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Track } from '../types';
 import { IconClose, IconPlay } from './Icons';
 
 interface NowPlayingVideoProps {
   track: Track;
+  isPlaying: boolean;
+  positionMs: number;
+  onToggle: () => void;
   onClose: () => void;
-  /** Dipanggil saat video mulai berbunyi; app menghentikan audio 10D. */
-  onStart: () => void;
 }
 
 /**
  * MV tampil di panel "Sedang diputar", tepat di atas lirik.
- * Suara diambil dari elemen video supaya sinkron dengan gambarnya — audio 10D
- * tidak diputar bersamaan.
+ * Suara tetap satu: audio lagu. Video dibisukan dan hanya mengikuti posisi
+ * lagu, jadi seek di pemutar ikut menggeser MV ke detik yang sama.
  */
-export function NowPlayingVideo({ track, onClose, onStart }: NowPlayingVideoProps) {
+export function NowPlayingVideo({
+  track,
+  isPlaying,
+  positionMs,
+  onToggle,
+  onClose,
+}: NowPlayingVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const positionRef = useRef(positionMs);
   const [loading, setLoading] = useState(true);
-  const [blocked, setBlocked] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    positionRef.current = positionMs;
+  }, [positionMs]);
+
+  // Video tanpa suara. Suara lagu yang dipakai supaya tidak dobel.
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-
-    setLoading(true);
-    setBlocked(false);
-    setFailed(false);
-
-    // Poster (cover) langsung tampil; video mulai dimuat di latar.
-    const attempt = video.play();
-    if (attempt) attempt.catch(() => setBlocked(true));
+    video.muted = true;
+    video.volume = 0;
   }, [track.id]);
 
-  const startVideo = () => {
-    setBlocked(false);
-    setFailed(false);
-    setLoading(true);
+  // Ikuti play/pause lagu.
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const attempt = video.play();
-    if (attempt) attempt.catch(() => setBlocked(true));
-  };
+    if (isPlaying) {
+      void video.play().catch(() => undefined);
+    } else {
+      video.pause();
+    }
+  }, [isPlaying, track.id]);
+
+  // Ikuti seek lagu. Koreksi hanya kalau selisihnya sudah terasa.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || video.readyState < 1 || video.seeking) return;
+    const target = positionMs / 1000;
+    if (Math.abs(video.currentTime - target) > 0.45) {
+      video.currentTime = target;
+    }
+  }, [positionMs]);
+
+  const handleMetadata = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const target = duration > 0
+      ? Math.min(positionRef.current / 1000, Math.max(0, duration - 0.15))
+      : positionRef.current / 1000;
+    if (Math.abs(video.currentTime - target) > 0.1) video.currentTime = target;
+    setLoading(false);
+  }, []);
 
   const src = track.mvUrl ?? '';
 
@@ -53,15 +81,12 @@ export function NowPlayingVideo({ track, onClose, onStart }: NowPlayingVideoProp
           className="now-video__player"
           src={src}
           poster={track.artwork ?? undefined}
-          controls
+          muted
           playsInline
-          preload="metadata"
-          onPlay={onStart}
+          preload="auto"
+          onLoadedMetadata={handleMetadata}
           onCanPlay={() => setLoading(false)}
-          onPlaying={() => {
-            setLoading(false);
-            setBlocked(false);
-          }}
+          onPlaying={() => setLoading(false)}
           onWaiting={() => setLoading(true)}
           onError={() => {
             setLoading(false);
@@ -69,32 +94,40 @@ export function NowPlayingVideo({ track, onClose, onStart }: NowPlayingVideoProp
           }}
         />
 
-        {loading && !failed && !blocked ? (
-          <div className="now-video__status" aria-live="polite">
-            <span className="now-video__spinner" aria-hidden="true" />
-            <span>Memuat MV…</span>
-          </div>
+        <button
+          type="button"
+          className="now-video__hit"
+          onClick={onToggle}
+          aria-label={isPlaying ? 'Jeda' : 'Putar'}
+        />
+
+        {!isPlaying && !failed ? (
+          <span className="now-video__paused" aria-hidden="true">
+            <IconPlay size={22} />
+          </span>
         ) : null}
 
-        {blocked && !failed ? (
-          <button type="button" className="now-video__play" onClick={startVideo}>
-            <IconPlay size={22} />
-            <span>Putar MV</span>
-          </button>
+        {loading && isPlaying && !failed ? (
+          <span className="now-video__status" aria-live="polite">
+            <span className="now-video__spinner" aria-hidden="true" />
+          </span>
         ) : null}
 
         {failed ? (
-          <div className="now-video__status" aria-live="polite">
+          <span className="now-video__status" aria-live="polite">
             <span>MV gagal dimuat.</span>
             <a href={src} target="_blank" rel="noreferrer">
               Buka di tab baru
             </a>
-          </div>
+          </span>
         ) : null}
       </div>
 
       <div className="now-video__bar">
-        <span className="now-video__label">MV · {track.title}</span>
+        <span className="now-video__label">
+          MV · {track.title}
+          <span className="now-video__hint"> · ikut lagu</span>
+        </span>
         <a className="now-video__link" href={src} target="_blank" rel="noreferrer">
           Buka
         </a>

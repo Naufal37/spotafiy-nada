@@ -803,29 +803,6 @@ a {
   opacity: 1;
 }
 
-.track-card__mv {
-  position: absolute;
-  top: calc(var(--space-sm) + 8px);
-  left: calc(var(--space-sm) + 8px);
-  padding: 4px 9px;
-  border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.72);
-  color: var(--text);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-.track-card__mv:hover {
-  background: var(--text);
-  color: var(--canvas);
-}
-
-.video-overlay {
-  align-items: center;
-  padding: var(--space-md);
-}
-
 .now-video {
   flex-shrink: 0;
   margin-bottom: var(--space-md);
@@ -852,7 +829,7 @@ a {
 .now-video__status {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -862,13 +839,39 @@ a {
   color: #fff;
   font-size: 12px;
   text-align: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 
 .now-video__status a {
   color: var(--accent);
   pointer-events: auto;
+}
+
+.now-video__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.now-video__paused {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }
 
 .now-video__spinner {
@@ -878,24 +881,6 @@ a {
   border-top-color: #fff;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-}
-
-.now-video__play {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  border: 0;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.55);
-  cursor: pointer;
 }
 
 .now-video__bar {
@@ -913,6 +898,11 @@ a {
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.now-video__hint {
+  color: var(--text-tertiary, var(--text-secondary));
+  opacity: 0.7;
 }
 
 .now-video__link {

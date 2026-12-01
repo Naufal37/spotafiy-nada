@@ -123,11 +123,7 @@ export interface PlayerApi {
   error: string | null;
   playQueue: (tracks: Track[], startIndex?: number) => void;
   playAt: (index: number) => void;
-  /** Pilih lagu tanpa memutar audio (dipakai saat membuka MV). */
-  select: (track: Track, tracks?: Track[]) => void;
   toggle: () => void;
-  /** Hentikan audio yang sedang berbunyi tanpa mengubah posisi lagu. */
-  pause: () => void;
   next: () => void;
   previous: () => void;
   seek: (ms: number) => void;
@@ -763,43 +759,6 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
     [queue, startAt],
   );
 
-  /**
-   * Pilih lagu tanpa memutar apa pun. Dipakai saat membuka MV: audio 10D
-   * berhenti, lalu suara diambil dari elemen video supaya sinkron.
-   */
-  const select = useCallback(
-    (track: Track, tracks?: Track[]) => {
-      audio.pause();
-      localAudio.pause();
-      vocalAudio.pause();
-      instrumentalAudio.pause();
-      if (sdkPlayerRef.current) void sdkPlayerRef.current.pause().catch(() => undefined);
-
-      const nextQueue = tracks && tracks.length > 0 ? tracks : [track];
-      const found = nextQueue.findIndex((item) => item.id === track.id);
-      setQueue(nextQueue);
-      setIndex(found >= 0 ? found : 0);
-      setPositionMs(0);
-      setDurationMs(track.durationMs);
-      setIsPlaying(false);
-      setEngine('idle');
-      setError(null);
-      onTrackStartRef.current?.(track);
-    },
-    [audio, instrumentalAudio, localAudio, vocalAudio],
-  );
-
-  const pause = useCallback(() => {
-    audio.pause();
-    localAudio.pause();
-    vocalAudio.pause();
-    instrumentalAudio.pause();
-    if (engineRef.current === 'spotify' && sdkPlayerRef.current) {
-      void sdkPlayerRef.current.pause().catch(() => undefined);
-    }
-    setIsPlaying(false);
-  }, [audio, instrumentalAudio, localAudio, vocalAudio]);
-
   const next = useCallback(() => {
     const tracks = queueRef.current;
     if (tracks.length === 0) return;
@@ -1004,9 +963,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       error,
       playQueue,
       playAt,
-      select,
       toggle,
-      pause,
       next,
       previous,
       seek,
@@ -1030,9 +987,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       error,
       playQueue,
       playAt,
-      select,
       toggle,
-      pause,
       next,
       previous,
       seek,

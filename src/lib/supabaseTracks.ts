@@ -75,7 +75,11 @@ export function mergeTracks(local: Track[], remote: Track[]): Track[] {
       streamUrl: remoteTrack.streamUrl ?? localTrack.streamUrl,
       stems: useRemoteAudio ? remoteTrack.stems ?? localTrack.stems : localTrack.stems,
       preserveEffects: useRemoteAudio ? remoteTrack.preserveEffects : localTrack.preserveEffects,
-      durationMs: remoteTrack.durationMs || localTrack.durationMs,
+      // Kalau baris Supabase tidak punya audio, manifest lokal adalah sumber
+      // kebenaran untuk audio dan durasinya.
+      durationMs: useRemoteAudio
+        ? remoteTrack.durationMs || localTrack.durationMs
+        : localTrack.durationMs || remoteTrack.durationMs,
       artwork: remoteTrack.artwork ?? localTrack.artwork,
       artworkSmall: remoteTrack.artworkSmall ?? localTrack.artworkSmall,
       mvUrl: remoteTrack.mvUrl ?? localTrack.mvUrl,
