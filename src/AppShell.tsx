@@ -12,7 +12,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SidePanel, type SideTab } from './components/SidePanel';
 import { VibeMetrics } from './components/VibeMetrics';
-import { VideoModal } from './components/VideoModal';
+import { NowPlayingVideo } from './components/NowPlayingVideo';
 import { IconClose, IconMenu, IconSearch, IconSpotify } from './components/Icons';
 import { HomeView } from './views/HomeView';
 import { LibraryView } from './views/LibraryView';
@@ -30,7 +30,7 @@ export function AppShell() {
   const [toast, setToast] = useState<string | null>(null);
   const [setupDismissed, setSetupDismissed] = useState(false);
   const [loginHintDismissed, setLoginHintDismissed] = useState(false);
-  const [videoTrack, setVideoTrack] = useState<Track | null>(null);
+  const [videoTrackId, setVideoTrackId] = useState<string | null>(null);
 
   const [localTracks, setLocalTracks] = useState<Track[]>([]);
   const [discovery, setDiscovery] = useState<Track[]>([]);
@@ -38,6 +38,8 @@ export function AppShell() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   const current = player.current;
+  const videoTrack =
+    videoTrackId && current?.id === videoTrackId && current.mvUrl ? current : null;
 
   const notify = useCallback((message: string) => setToast(message), []);
   const lastAuthError = useRef<string | null>(null);
@@ -75,6 +77,11 @@ export function AppShell() {
       alive = false;
     };
   }, []);
+
+  // Ganti lagu = tutup MV supaya gambar tidak tertinggal dari lagunya.
+  useEffect(() => {
+    if (videoTrackId && current?.id !== videoTrackId) setVideoTrackId(null);
+  }, [current?.id, videoTrackId]);
 
   useEffect(() => {
     if (!auth.ready) return;
@@ -117,6 +124,27 @@ export function AppShell() {
   const openPanel = (tab: SideTab) => {
     setSideTab(tab);
     setDrawerOpen(true);
+  };
+
+  const handleWatch = (track: Track) => {
+    if (!track.mvUrl) return;
+
+    // Pastikan lagu yang tampil = lagu pemilik MV. Audio 10D dihentikan;
+    // suara MV diambil dari elemen video agar sinkron.
+    if (current?.id !== track.id) {
+      const index = localTracks.findIndex((item) => item.id === track.id);
+      if (index >= 0) player.select(track, localTracks);
+      else player.select(track);
+    }
+    player.pause();
+    setVideoTrackId(track.id);
+    setSideTab('lyrics');
+    setDrawerOpen(true);
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setVideoTrackId(null);
   };
 
   const handleShare = async () => {
@@ -271,7 +299,7 @@ export function AppShell() {
             <HomeView
               localTracks={localTracks}
               onPlayLocal={(index) => player.playQueue(localTracks, index)}
-              onWatch={setVideoTrack}
+              onWatch={handleWatch}
               discovery={discovery}
               loading={discoveryLoading}
               error={discoveryError}
@@ -318,17 +346,37 @@ export function AppShell() {
                 <p className="drawer__artist">{current.artist} · {current.album}</p>
               ) : null}
             </div>
-            <button
-              type="button"
-              className="ctrl-btn"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Tutup panel lagu"
-            >
-              <IconClose size={18} />
-            </button>
+            <div className="drawer__actions">
+              {current?.mvUrl && !videoTrack ? (
+                <button
+                  type="button"
+                  className="pill pill--outline drawer__mv-btn"
+                  onClick={() => handleWatch(current)}
+                >
+                  Tonton MV
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="ctrl-btn"
+                onClick={closeDrawer}
+                aria-label="Tutup panel lagu"
+              >
+                <IconClose size={18} />
+              </button>
+            </div>
           </div>
 
           {vibe ? <VibeMetrics vibe={vibe} /> : null}
+
+          {videoTrack ? (
+            <NowPlayingVideo
+              key={videoTrack.id}
+              track={videoTrack}
+              onStart={player.pause}
+              onClose={() => setVideoTrackId(null)}
+            />
+          ) : null}
 
           <SidePanel
             track={current}
@@ -385,14 +433,6 @@ export function AppShell() {
             <IconClose size={14} />
           </button>
         </div>
-      ) : null}
-
-      {videoTrack ? (
-        <VideoModal
-          title={videoTrack.title}
-          src={videoTrack.mvUrl ?? null}
-          onClose={() => setVideoTrack(null)}
-        />
       ) : null}
     </div>
   );

@@ -1,38 +1,125 @@
 import type { LyricLine, Track } from '../types';
 
 interface LrclibResult {
+  trackName?: string | null;
+  artistName?: string | null;
+  duration?: number | null;
   syncedLyrics?: string | null;
   plainLyrics?: string | null;
 }
 
+const cache = new Map<string, LyricLine[]>();
+
+function cacheKey(track: Track): string {
+  return [track.artist, track.title, track.album, Math.round(track.durationMs / 1000)].join('|');
+}
+
+function toLines(result: LrclibResult | null): LyricLine[] {
+  if (!result) return [];
+  if (result.syncedLyrics) return parseLrc(result.syncedLyrics);
+  if (result.plainLyrics) {
+    return result.plainLyrics
+      .split('\n')
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .map((text) => ({ time: null, text }));
+  }
+  return [];
+}
+
+async function getJson<T>(url: string): Promise<T | null> {
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\u024f]+/g, ' ')
+    .trim();
+}
+
 /**
- * LRCLIB (lrclib.net) — database lirik terbuka, tanpa API key. Kalau lagunya
- * tidak ada, panel menampilkan empty state, bukan lirik karangan.
+ * LRCLIB (lrclib.net) — database lirik terbuka, tanpa API key.
+ * Spotify Web API publik tidak menyediakan endpoint lirik, jadi LRCLIB dipakai
+ * sebagai sumber lirik (sinkron bila tersedia).
  */
 export async function fetchLyrics(track: Track): Promise<LyricLine[]> {
+  const key = cacheKey(track);
+  const cached = cache.get(key);
+  if (cached) return cached;
+
+  // 1. Coba pencarian persis dulu (paling akurat kalau album + durasi cocok).
   const params = new URLSearchParams({
     artist_name: track.artist,
     track_name: track.title,
     album_name: track.album,
     duration: String(Math.round(track.durationMs / 1000)),
   });
+  const exact = await getJson<LrclibResult>(`https://lrclib.net/api/get?${params.toString()}`);
+  let lines = toLines(exact);
 
-  try {
-    const response = await fetch(`https://lrclib.net/api/get?${params.toString()}`);
-    if (!response.ok) return [];
-    const data = (await response.json()) as LrclibResult;
-    if (data.syncedLyrics) return parseLrc(data.syncedLyrics);
-    if (data.plainLyrics) {
-      return data.plainLyrics
-        .split('\n')
-        .map((text) => text.trim())
-        .filter(Boolean)
-        .map((text) => ({ time: null, text }));
-    }
-    return [];
-  } catch {
-    return [];
+  // 2. Banyak lagu (terutama hasil import) tidak cocok dengan parameter ketat.
+  //    Cari berdasarkan judul + artis, lalu pilih kandidat terdekat.
+  if (lines.length === 0) {
+    const query = new URLSearchParams({ q: `${track.title} ${track.artist}` });
+    const results = await getJson<LrclibResult[]>(
+      `https://lrclib.net/api/search?${query.toString()}`,
+    );
+    const best = pickBest(Array.isArray(results) ? results : [], track);
+    lines = toLines(best);
   }
+
+  cache.set(key, lines);
+  return lines;
+}
+
+function pickBest(candidates: LrclibResult[], track: Track): LrclibResult | null {
+  const wantedTitle = normalize(track.title);
+  const wantedArtist = normalize(track.artist);
+  const wantedSeconds = track.durationMs / 1000;
+
+  let best: LrclibResult | null = null;
+  let bestScore = 0;
+
+  for (const candidate of candidates) {
+    if (!candidate.syncedLyrics && !candidate.plainLyrics) continue;
+
+    const title = normalize(candidate.trackName ?? '');
+    const artist = normalize(candidate.artistName ?? '');
+    if (!title) continue;
+
+    let score = 0;
+    if (title === wantedTitle) score += 3;
+    else if (title.includes(wantedTitle) || wantedTitle.includes(title)) score += 1;
+
+    if (artist && wantedArtist) {
+      if (artist === wantedArtist) score += 2;
+      else if (artist.includes(wantedArtist) || wantedArtist.includes(artist)) score += 1;
+    }
+
+    if (typeof candidate.duration === 'number' && wantedSeconds > 0) {
+      const diff = Math.abs(candidate.duration - wantedSeconds);
+      if (diff <= 4) score += 3;
+      else if (diff <= 12) score += 2;
+      else if (diff <= 30) score += 1;
+    }
+
+    if (candidate.syncedLyrics) score += 1;
+
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+
+  // Skor minimal supaya tidak menampilkan lirik lagu yang jelas berbeda.
+  return bestScore >= 3 ? best : null;
 }
 
 const STAMP = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;

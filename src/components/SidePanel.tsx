@@ -160,7 +160,7 @@ export function SidePanel({
                 </span>
                 <span>
                   {track
-                    ? 'Lirik diambil dari LRCLIB. Kalau lagunya tidak ada di sana, panel ini kosong — bukan lirik karangan.'
+                    ? 'Lirik dari LRCLIB. Kalau lagu belum ada di database itu, panel ini kosong.'
                     : 'Putar satu lagu dulu untuk melihat liriknya.'}
                 </span>
               </div>
