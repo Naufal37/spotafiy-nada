@@ -15,8 +15,11 @@ interface TrackRow {
 
 /** Ambil lagu lokal dari Supabase. Null = belum dikonfigurasi / gagal. */
 export async function loadSupabaseTracks(): Promise<Track[] | null> {
-  const client = getSupabase();
-  if (!client) return null;
+  const client = await getSupabase();
+  if (!client) {
+    console.info('Supabase belum dikonfigurasi; memakai manifest lokal.');
+    return null;
+  }
 
   const { data, error } = await client
     .from('tracks')
@@ -24,7 +27,10 @@ export async function loadSupabaseTracks(): Promise<Track[] | null> {
     .eq('active', true)
     .order('created_at', { ascending: true });
 
-  if (error || !data) return null;
+  if (error || !data) {
+    if (error) console.warn('Gagal memuat tracks Supabase:', error.message);
+    return null;
+  }
 
   return (data as TrackRow[]).map((row) => ({
     id: `local:${row.id}`,
