@@ -39,6 +39,9 @@ interface PlayerBarProps {
   onShare: () => void;
   onAddToQueue: () => void;
   onOpenPanel: (tab: SideTab) => void;
+  /** Tampilkan tombol MV kalau lagu punya video. */
+  hasVideo: boolean;
+  onWatchVideo: () => void;
 }
 
 function progressStyle(value: number): CSSProperties {
@@ -65,6 +68,8 @@ export function PlayerBar({
   onShare,
   onAddToQueue,
   onOpenPanel,
+  hasVideo,
+  onWatchVideo,
 }: PlayerBarProps) {
   const duration = durationMs || track?.durationMs || 0;
   const progress = duration > 0 ? Math.min(1, positionMs / duration) : 0;
@@ -74,7 +79,7 @@ export function PlayerBar({
   const modeLabel = hasBakedEffects ? '10D' : hasStems ? 'Split' : '10D';
   const engineLabel =
     engine === 'raw'
-      ? '10D · Audio lokal'
+      ? 'Audio lokal'
       : engine === 'spotify'
       ? sdkStatus === 'ready'
         ? 'Spotify Premium'
@@ -188,6 +193,18 @@ export function PlayerBar({
         >
           <IconShare size={16} />
         </button>
+        {hasVideo ? (
+          <button
+            type="button"
+            className="mv-chip"
+            onClick={onWatchVideo}
+            disabled={disabled}
+            aria-label="Tonton MV"
+            title="Tonton MV"
+          >
+            MV
+          </button>
+        ) : null}
         <button
           type="button"
           className="ctrl-btn"

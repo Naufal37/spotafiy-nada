@@ -82,7 +82,8 @@ export function mergeTracks(local: Track[], remote: Track[]): Track[] {
         : localTrack.durationMs || remoteTrack.durationMs,
       artwork: remoteTrack.artwork ?? localTrack.artwork,
       artworkSmall: remoteTrack.artworkSmall ?? localTrack.artworkSmall,
-      mvUrl: remoteTrack.mvUrl ?? localTrack.mvUrl,
+      // Manifest lokal boleh menyediakan MV yang lebih ringan/cepat.
+      mvUrl: localTrack.mvUrl ?? remoteTrack.mvUrl,
     };
   });
 

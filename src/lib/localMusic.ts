@@ -13,6 +13,8 @@ interface LocalTrackEntry {
   file: string;
   durationMs?: number;
   stems?: LocalStemEntry;
+  /** Video MV. Boleh path lokal (`/media/...`) atau URL penuh. */
+  mvUrl?: string;
   /** true = efek sudah ada di file, putar apa adanya tanpa Web Audio. */
   preserveEffects?: boolean;
 }
@@ -39,9 +41,9 @@ function isEntry(value: unknown): value is LocalTrackEntry {
   return typeof entry.id === 'string' && typeof entry.title === 'string' && typeof entry.file === 'string';
 }
 
-function audioUrl(file: string): string {
+function assetUrl(file: string): string {
   // Manifest boleh menunjuk ke file lokal atau URL storage (mis. Supabase).
-  if (/^https?:\/\//i.test(file)) return file;
+  if (/^https?:\/\//i.test(file) || file.startsWith('/')) return file;
   return `/audio/imports/${encodeURIComponent(file)}`;
 }
 
@@ -49,7 +51,7 @@ function toLocalTrack(entry: LocalTrackEntry): Track {
   const stems = entry.stems;
   const validStems =
     stems && typeof stems.vocals === 'string' && typeof stems.instrumental === 'string'
-      ? { vocals: audioUrl(stems.vocals), instrumental: audioUrl(stems.instrumental) }
+      ? { vocals: assetUrl(stems.vocals), instrumental: assetUrl(stems.instrumental) }
       : null;
 
   return {
@@ -64,11 +66,12 @@ function toLocalTrack(entry: LocalTrackEntry): Track {
     artworkSmall: null,
     durationMs: entry.durationMs ?? 0,
     previewUrl: null,
-    streamUrl: audioUrl(entry.file),
+    streamUrl: assetUrl(entry.file),
     stems: validStems,
     preserveEffects: entry.preserveEffects === true,
     explicit: false,
     popularity: 0,
     releaseYear: null,
+    mvUrl: entry.mvUrl ? assetUrl(entry.mvUrl) : null,
   };
 }

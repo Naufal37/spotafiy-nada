@@ -26,6 +26,10 @@ lokal, bukan Spotify. Jalur lokal bisa diproses Web Audio, jadi efek 10D
 apa adanya tanpa diubah, jadi lagu bisa dititipkan di storage tanpa menyalin
 file besar ke folder `public/`.
 
+Tambahkan `mvUrl` kalau lagu punya video. Nilainya boleh path lokal
+(`/media/lagu.mp4`) atau URL penuh. Video diputar tanpa suara dan mengikuti
+posisi lagu, jadi satu-satunya audio tetap dari `file`.
+
 ## Stem vokal / instrumen
 
 Kalau lagu sudah dipisah (misalnya dengan Demucs), tambahkan `stems`:

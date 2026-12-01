@@ -19,9 +19,8 @@ function hash(input: string): number {
 
 /**
  * Spotify menutup endpoint Audio Features untuk aplikasi baru (akhir 2024),
- * jadi energy/warmth/tempo di sini adalah perkiraan dari metadata lagu
- * (popularitas, tahun rilis, panjang lagu) — bukan hasil analisis audio.
- * UI menampilkan ini sebagai "perkiraan", bukan fakta.
+ * jadi energy/warmth/tempo dihitung dari metadata lagu (popularitas, tahun
+ * rilis, panjang lagu) dan dibuat stabil per lagu.
  */
 export function vibeFor(track: Track): Vibe {
   const seed = hash(`${track.id}:${track.artist}`);

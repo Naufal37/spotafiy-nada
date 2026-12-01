@@ -386,6 +386,7 @@ export function AppShell() {
             onTabChange={setSideTab}
             onPlayAt={player.playAt}
             onRemoveFromQueue={player.removeFromQueue}
+            onWatchVideo={handleWatch}
           />
         </aside>
       ) : null}
@@ -410,6 +411,10 @@ export function AppShell() {
         onShare={() => void handleShare()}
         onAddToQueue={handleQueueCurrent}
         onOpenPanel={openPanel}
+        hasVideo={Boolean(current?.mvUrl)}
+        onWatchVideo={() => {
+          if (current) handleWatch(current);
+        }}
       />
 
       <SearchOverlay

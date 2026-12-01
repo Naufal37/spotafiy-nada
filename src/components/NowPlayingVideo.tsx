@@ -60,10 +60,17 @@ export function NowPlayingVideo({
     const video = videoRef.current;
     if (!video || video.readyState < 1 || video.seeking) return;
     const target = positionMs / 1000;
-    if (Math.abs(video.currentTime - target) > 0.45) {
+    if (Math.abs(video.currentTime - target) > 0.3) {
       video.currentTime = target;
     }
   }, [positionMs]);
+
+  const resync = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || video.seeking) return;
+    const target = positionRef.current / 1000;
+    if (Math.abs(video.currentTime - target) > 0.35) video.currentTime = target;
+  }, []);
 
   const handleMetadata = useCallback(() => {
     const video = videoRef.current;
@@ -92,7 +99,10 @@ export function NowPlayingVideo({
           preload="auto"
           onLoadedMetadata={handleMetadata}
           onCanPlay={() => setLoading(false)}
-          onPlaying={() => setLoading(false)}
+          onPlaying={() => {
+            setLoading(false);
+            resync();
+          }}
           onWaiting={() => setLoading(true)}
           onError={() => {
             setLoading(false);

@@ -1284,6 +1284,32 @@ a {
   justify-content: flex-end;
 }
 
+.mv-chip {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(158, 158, 255, 0.5);
+  border-radius: var(--radius-full);
+  background: rgba(158, 158, 255, 0.12);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease),
+    color 0.16s var(--ease), opacity 0.16s var(--ease);
+}
+
+.mv-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--canvas);
+}
+
+.mv-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .spatial-toggle {
   flex: none;
   min-width: 44px;
@@ -1596,6 +1622,15 @@ a {
   overflow-wrap: anywhere;
 }
 
+.credits__muted {
+  color: var(--text-secondary);
+}
+
+.credits__mv-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
 .genres {
   display: flex;
   flex-wrap: wrap;
@@ -1611,36 +1646,61 @@ a {
 }
 
 .vibe {
+  position: relative;
   display: grid;
-  gap: var(--space-sm);
+  gap: 10px;
   flex: none;
   margin-bottom: var(--space-md);
-  padding: var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md, var(--radius-sm));
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(158, 158, 255, 0.16), transparent 55%),
+    var(--surface-raised);
+  overflow: hidden;
 }
 
 .vibe__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
 }
 
 .vibe__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-.vibe__note {
-  color: var(--text-secondary);
+.vibe__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(158, 158, 255, 0.16);
+  animation: vibe-pulse 2.6s ease-in-out infinite;
+}
+
+.vibe__tag {
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  color: #fff;
   font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #6d5dfc, #a855f7);
+  box-shadow: 0 4px 14px rgba(109, 93, 252, 0.35);
 }
 
 .vibe__grid {
   display: grid;
-  gap: var(--space-sm);
+  gap: 10px;
 }
 
 .metric {
@@ -1653,6 +1713,7 @@ a {
   gap: var(--space-sm);
   color: var(--text-secondary);
   font-size: 11px;
+  letter-spacing: 0.02em;
 }
 
 .metric__value {
@@ -1661,16 +1722,41 @@ a {
 }
 
 .metric__bar {
-  height: 4px;
-  margin-top: var(--space-xxs);
+  height: 6px;
+  margin-top: 5px;
   border-radius: var(--radius-full);
-  background: var(--surface-active);
+  background: rgba(255, 255, 255, 0.07);
   overflow: hidden;
 }
 
 .metric__fill {
   height: 100%;
-  background: var(--accent);
+  border-radius: var(--radius-full);
+  transition: width 0.5s var(--ease);
+}
+
+.metric--energy .metric__fill {
+  background: linear-gradient(90deg, #ffb45c, #ff6b6b);
+}
+
+.metric--warmth .metric__fill {
+  background: linear-gradient(90deg, #ff9ec4, #c084fc);
+}
+
+.metric--tempo .metric__fill {
+  background: linear-gradient(90deg, #67e8f9, #818cf8);
+}
+
+@keyframes vibe-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(158, 158, 255, 0.16);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(158, 158, 255, 0.05);
+    transform: scale(1.08);
+  }
 }
 
 /* ==========================================================================

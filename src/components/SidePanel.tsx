@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SpotifyAlbum, SpotifyArtist, Track } from '../types';
 import { activeLyricIndex, fetchLyrics } from '../lib/lyrics';
+import { formatTime } from '../lib/format';
 import { getAlbum, getArtist } from '../lib/spotify';
 import { Artwork } from './Artwork';
 import { IconClose, IconInfo, IconLyrics, IconQueue } from './Icons';
@@ -16,6 +17,7 @@ interface SidePanelProps {
   onTabChange: (tab: SideTab) => void;
   onPlayAt: (index: number) => void;
   onRemoveFromQueue: (index: number) => void;
+  onWatchVideo: (track: Track) => void;
 }
 
 export function SidePanel({
@@ -27,6 +29,7 @@ export function SidePanel({
   onTabChange,
   onPlayAt,
   onRemoveFromQueue,
+  onWatchVideo,
 }: SidePanelProps) {
   const [lines, setLines] = useState<{ time: number | null; text: string }[]>([]);
   const [lyricsState, setLyricsState] = useState<'idle' | 'loading' | 'empty' | 'ready'>('idle');
@@ -219,14 +222,20 @@ export function SidePanel({
         ) : null}
 
         {activeTab === 'credits' ? (
-          <CreditsPanel track={track} />
+          <CreditsPanel track={track} onWatchVideo={onWatchVideo} />
         ) : null}
       </div>
     </aside>
   );
 }
 
-function CreditsPanel({ track }: { track: Track | null }) {
+function CreditsPanel({
+  track,
+  onWatchVideo,
+}: {
+  track: Track | null;
+  onWatchVideo: (track: Track) => void;
+}) {
   const [artist, setArtist] = useState<SpotifyArtist | null>(null);
   const [album, setAlbum] = useState<SpotifyAlbum | null>(null);
   const [loading, setLoading] = useState(false);
@@ -293,16 +302,41 @@ function CreditsPanel({ track }: { track: Track | null }) {
           <span className="credits__value">{track.album}</span>
         </div>
         <div className="credits__row">
-          <span className="credits__key">Rilis</span>
-          <span className="credits__value">{album?.release_date ?? track.releaseYear ?? '—'}</span>
+          <span className="credits__key">Audio</span>
+          <span className="credits__value">
+            {track.uri ? 'Spotify' : track.preserveEffects ? 'Audio resmi' : 'Audio lokal'}
+            <span className="credits__muted"> · {formatTime(track.durationMs)}</span>
+          </span>
         </div>
-        <div className="credits__row">
-          <span className="credits__key">Label</span>
-          <span className="credits__value">{album?.label ?? '—'}</span>
-        </div>
+        {track.mvUrl ? (
+          <div className="credits__row">
+            <span className="credits__key">MV</span>
+            <span className="credits__value">
+              <button
+                type="button"
+                className="pill pill--outline credits__mv-btn"
+                onClick={() => onWatchVideo(track)}
+              >
+                Tonton MV
+              </button>
+            </span>
+          </div>
+        ) : null}
+        {album?.release_date || track.releaseYear ? (
+          <div className="credits__row">
+            <span className="credits__key">Rilis</span>
+            <span className="credits__value">{album?.release_date ?? track.releaseYear}</span>
+          </div>
+        ) : null}
+        {album?.label ? (
+          <div className="credits__row">
+            <span className="credits__key">Label</span>
+            <span className="credits__value">{album.label}</span>
+          </div>
+        ) : null}
         <div className="credits__row">
           <span className="credits__key">Durasi</span>
-          <span className="credits__value">{Math.round(track.durationMs / 1000)} detik</span>
+          <span className="credits__value">{formatTime(track.durationMs)}</span>
         </div>
         {typeof artist?.followers?.total === 'number' ? (
           <div className="credits__row">
@@ -332,7 +366,9 @@ function CreditsPanel({ track }: { track: Track | null }) {
         ) : null}
         <div className="credits__row">
           <span className="credits__key">Sumber</span>
-          <span className="credits__value">Spotify Web API</span>
+          <span className="credits__value">
+            {track.uri ? 'Spotify Web API' : 'Koleksi Nada · Supabase'}
+          </span>
         </div>
       </div>
     </div>
