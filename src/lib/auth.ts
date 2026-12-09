@@ -228,27 +228,51 @@ export async function completeLogin(clientId: string): Promise<boolean> {
   return true;
 }
 
-/** Token siap pakai; otomatis refresh kalau tinggal <60 detik. */
-export async function getAccessToken(clientId: string): Promise<string | null> {
+/**
+ * Spotify merotasi refresh token: satu refresh token hanya boleh dipakai
+ * sekali. Kalau SDK dan app meminta token bersamaan, permintaan kedua bisa
+ * gagal lalu menghapus sesi. Jadi refresh yang sedang berjalan dipakai
+ * bersama (dedupe).
+ */
+let refreshInFlight: Promise<StoredAuth | null> | null = null;
+
+async function refreshAccessToken(clientId: string): Promise<StoredAuth | null> {
   const stored = getStoredAuth();
-  if (!stored) return null;
+  if (!stored?.refreshToken) return null;
 
-  if (stored.expiresAt > Date.now() + 60_000) return stored.accessToken;
-  if (!stored.refreshToken) return null;
-
-  try {
-    const refreshed = await requestToken(
+  if (!refreshInFlight) {
+    refreshInFlight = requestToken(
       new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: stored.refreshToken,
       }),
       clientId,
-    );
-    return refreshed.accessToken;
-  } catch {
-    logout();
-    return null;
+    )
+      .catch(() => {
+        logout();
+        return null;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
   }
+
+  return refreshInFlight;
+}
+
+/**
+ * Token siap pakai; otomatis refresh kalau tinggal <60 detik.
+ * `force` dipakai ketika token masih terlihat valid tapi ditolak Spotify (401).
+ */
+export async function getAccessToken(clientId: string, force = false): Promise<string | null> {
+  const stored = getStoredAuth();
+  if (!stored) return null;
+
+  if (!force && stored.expiresAt > Date.now() + 60_000) return stored.accessToken;
+  if (!stored.refreshToken) return null;
+
+  const refreshed = await refreshAccessToken(clientId);
+  return refreshed?.accessToken ?? null;
 }
 
 export interface SpotifyMe {
@@ -258,10 +282,18 @@ export interface SpotifyMe {
   images?: { url: string }[];
 }
 
+export class SpotifyAuthError extends Error {
+  constructor() {
+    super('Sesi Spotify tidak valid.');
+    this.name = 'SpotifyAuthError';
+  }
+}
+
 export async function fetchMe(token: string): Promise<SpotifyMe | null> {
   const response = await fetch('https://api.spotify.com/v1/me', {
     headers: { Authorization: `Bearer ${token}` },
   });
+  if (response.status === 401) throw new SpotifyAuthError();
   if (!response.ok) return null;
   return (await response.json()) as SpotifyMe;
 }

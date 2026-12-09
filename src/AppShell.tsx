@@ -30,6 +30,7 @@ export function AppShell() {
   const [toast, setToast] = useState<string | null>(null);
   const [setupDismissed, setSetupDismissed] = useState(false);
   const [loginHintDismissed, setLoginHintDismissed] = useState(false);
+  const [sdkHintDismissed, setSdkHintDismissed] = useState(false);
   const [videoTrackId, setVideoTrackId] = useState<string | null>(null);
 
   const [localTracks, setLocalTracks] = useState<Track[]>([]);
@@ -229,7 +230,20 @@ export function AppShell() {
 
           <div className="topbar__right">
             {auth.premium ? (
-              <span className="premium-badge">
+              <span
+                className="premium-badge"
+                title={
+                  player.sdkStatus === 'ready'
+                    ? 'Pemutar Spotify siap'
+                    : player.sdkStatus === 'loading'
+                      ? 'Menyiapkan pemutar Spotify…'
+                      : player.sdkStatus === 'no-premium'
+                        ? 'Akun ini tidak bisa memakai pemutar langsung di browser'
+                        : player.sdkStatus === 'error'
+                          ? 'Pemutar Spotify bermasalah — cek pesan di bawah'
+                          : 'Pemutar Spotify belum aktif'
+                }
+              >
                 <IconSpotify size={15} />
                 Premium
               </span>
@@ -279,13 +293,34 @@ export function AppShell() {
             <div className="banner" role="status">
               <div>
                 <strong>Mode preview.</strong> Login dengan akun Spotify Premium untuk memutar lagu
-                utuh. Tanpa login, hanya lagu yang punya <code>preview_url</code> yang bisa dibunyikan —
-                tapi lagu import di bagian atas tetap bisa diputar penuh dengan efek 8D.
+                utuh. Spotify sudah tidak menyediakan preview untuk sebagian besar lagu — lagu import
+                di bagian atas tetap bisa diputar penuh dengan efeknya.
               </div>
               <button
                 type="button"
                 className="banner__close"
                 onClick={() => setLoginHintDismissed(true)}
+                aria-label="Tutup pemberitahuan"
+              >
+                <IconClose size={14} />
+              </button>
+            </div>
+          ) : null}
+
+          {auth.premium &&
+          !sdkHintDismissed &&
+          (player.sdkStatus === 'no-premium' || player.sdkStatus === 'error') ? (
+            <div className="banner" role="status">
+              <div>
+                <strong>Pemutar langsung belum aktif.</strong>{' '}
+                {player.sdkStatus === 'no-premium'
+                  ? 'Spotify menolak pemutar browser untuk akun ini. Paket Premium mobile-only tidak didukung — coba Premium Individual/Duo/Family, atau putar lewat aplikasi Spotify.'
+                  : 'Muat ulang halaman, coba Chrome/Edge, dan matikan pemblokir iklan. Kalau tetap gagal, login ulang Spotify.'}
+              </div>
+              <button
+                type="button"
+                className="banner__close"
+                onClick={() => setSdkHintDismissed(true)}
                 aria-label="Tutup pemberitahuan"
               >
                 <IconClose size={14} />

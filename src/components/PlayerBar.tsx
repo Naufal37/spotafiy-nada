@@ -77,24 +77,35 @@ export function PlayerBar({
   const hasStems = Boolean(track?.stems);
   const hasBakedEffects = Boolean(track?.preserveEffects);
   const modeLabel = hasBakedEffects ? '10D' : hasStems ? 'Split' : '10D';
+  const spotifyTrack = Boolean(track?.uri);
+  const sdkHint =
+    sdkStatus === 'loading'
+      ? 'Menyiapkan pemutar Spotify…'
+      : sdkStatus === 'no-premium'
+        ? 'Perlu Spotify Premium'
+        : sdkStatus === 'error'
+          ? 'Pemutar Spotify bermasalah'
+          : sdkStatus === 'off' && spotifyTrack
+            ? 'Login Spotify untuk memutar'
+            : null;
   const engineLabel =
     engine === 'raw'
       ? 'Audio lokal'
       : engine === 'spotify'
-      ? sdkStatus === 'ready'
-        ? 'Spotify Premium'
-        : 'Menyiapkan pemutar…'
-      : engine === 'stems'
-        ? spatial
-          ? 'Vokal ↔ Instrumen'
-          : 'Stem (split mati)'
-        : engine === 'local'
+        ? sdkStatus === 'ready'
+          ? 'Spotify Premium'
+          : 'Menyiapkan pemutar…'
+        : engine === 'stems'
           ? spatial
-            ? '10D · Audio lokal'
-            : 'Audio lokal'
-          : engine === 'preview'
-            ? 'Preview 30 detik'
-            : 'Pemutar siap';
+            ? 'Vokal ↔ Instrumen'
+            : 'Stem (split mati)'
+          : engine === 'local'
+            ? spatial
+              ? '10D · Audio lokal'
+              : 'Audio lokal'
+            : engine === 'preview'
+              ? 'Preview 30 detik'
+              : sdkHint ?? 'Pemutar siap';
 
   return (
     <footer className="player-bar" aria-label="Pemutar">

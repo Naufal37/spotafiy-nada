@@ -14,6 +14,7 @@ import {
   fetchMe,
   getAccessToken,
   logout as clearAuth,
+  SpotifyAuthError,
   type SpotifyMe,
 } from './auth';
 
@@ -64,15 +65,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setConfig(serverConfig);
 
       if (serverConfig.clientId) {
-        try {
-          const redirected = await completeLogin(serverConfig.clientId);
-          if (redirected) {
-            const token = await getAccessToken(serverConfig.clientId);
-            if (token && alive) setMe(await fetchMe(token));
-          } else {
-            const token = await getAccessToken(serverConfig.clientId);
-            if (token && alive) setMe(await fetchMe(token));
+        const clientId = serverConfig.clientId;
+
+        const loadProfile = async (force = false): Promise<SpotifyMe | null> => {
+          const token = await getAccessToken(clientId, force);
+          if (!token) return null;
+          try {
+            return await fetchMe(token);
+          } catch (err) {
+            if (err instanceof SpotifyAuthError && !force) {
+              // Token terlihat belum kedaluwarsa tapi ditolak Spotify.
+              // Paksa refresh sekali sebelum menyimpulkan sesi berakhir.
+              return loadProfile(true);
+            }
+            if (err instanceof SpotifyAuthError) {
+              clearAuth();
+              setError('Sesi Spotify berakhir. Login ulang untuk melanjutkan.');
+              return null;
+            }
+            throw err;
           }
+        };
+
+        try {
+          await completeLogin(clientId);
+          const profile = await loadProfile();
+          if (profile && alive) setMe(profile);
         } catch (err) {
           if (alive) setError(err instanceof Error ? err.message : 'Login Spotify gagal.');
         }

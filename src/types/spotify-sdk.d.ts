@@ -32,6 +32,7 @@ declare global {
     resume(): Promise<void>;
     togglePlay(): Promise<void>;
     seek(position: number): Promise<void>;
+    activateElement(): Promise<void>;
   }
 
   interface Window {

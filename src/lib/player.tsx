@@ -15,6 +15,42 @@ import { storage } from './storage';
 export type Engine = 'idle' | 'preview' | 'spotify' | 'local' | 'stems' | 'raw';
 export type SdkStatus = 'off' | 'loading' | 'ready' | 'error' | 'no-premium';
 
+/** Pesan yang enak dibaca untuk kegagalan PUT /me/player/play. */
+function describeSpotifyError(status: number, raw: string): string {
+  if (status === 401) return 'Sesi Spotify berakhir. Login ulang untuk melanjutkan.';
+  if (status === 403) {
+    return /premium/i.test(raw)
+      ? 'Spotify menolak: akun ini tidak punya akses Premium untuk pemutaran penuh.'
+      : 'Spotify menolak pemutaran. Pastikan akun punya langganan Premium yang aktif.';
+  }
+  if (status === 404) {
+    return 'Perangkat pemutar Spotify tidak ditemukan. Refresh halaman lalu coba lagi.';
+  }
+  if (status === 429) {
+    return 'Spotify sedang membatasi permintaan. Tunggu sebentar lalu coba lagi.';
+  }
+  return raw || `Spotify menolak pemutaran (${status}).`;
+}
+
+async function readSpotifyError(response: Response): Promise<string> {
+  try {
+    const text = await response.text();
+    if (!text) return '';
+    try {
+      const body = JSON.parse(text) as {
+        error?: { message?: string } | string;
+        message?: string;
+      };
+      if (typeof body.error === 'string') return body.error;
+      return body.error?.message ?? body.message ?? text.slice(0, 200);
+    } catch {
+      return text.slice(0, 200);
+    }
+  } catch {
+    return '';
+  }
+}
+
 interface SpatialGraph {
   ctx: AudioContext;
   dry: GainNode;
@@ -188,6 +224,9 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
   const engineRef = useRef<Engine>('idle');
   const queueRef = useRef<Track[]>([]);
   const sdkPlayerRef = useRef<SpotifySdkPlayer | null>(null);
+  const deviceIdRef = useRef<string | null>(null);
+  const sdkStatusRef = useRef<SdkStatus>('off');
+  const premiumRef = useRef(premium);
   const graphRef = useRef<SpatialGraph | null>(null);
   const stemGraphRef = useRef<StemGraph | null>(null);
   const onTrackStartRef = useRef(onTrackStart);
@@ -214,6 +253,47 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
   useEffect(() => {
     queueRef.current = queue;
   }, [queue]);
+
+  useEffect(() => {
+    premiumRef.current = premium;
+  }, [premium]);
+
+  useEffect(() => {
+    sdkStatusRef.current = sdkStatus;
+  }, [sdkStatus]);
+
+  useEffect(() => {
+    deviceIdRef.current = deviceId;
+  }, [deviceId]);
+
+  const setSdkState = useCallback((status: SdkStatus) => {
+    sdkStatusRef.current = status;
+    setSdkStatus(status);
+  }, []);
+
+  const setDevice = useCallback((id: string | null) => {
+    deviceIdRef.current = id;
+    setDeviceId(id);
+  }, []);
+
+  /** Tunggu sampai SDK Spotify selesai daftar sebagai perangkat. */
+  const waitForSpotifyDevice = useCallback(async (timeoutMs = 8_000): Promise<boolean> => {
+    if (deviceIdRef.current) return true;
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+      if (sdkStatusRef.current === 'error' || sdkStatusRef.current === 'no-premium') return false;
+      if (deviceIdRef.current) return true;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return Boolean(deviceIdRef.current);
+  }, []);
+
+  /** Aktifkan elemen audio SDK di jalur klik pengguna (wajib di iOS/autoplay). */
+  const activateSpotify = useCallback(() => {
+    const player = sdkPlayerRef.current;
+    if (!player || typeof player.activateElement !== 'function') return;
+    void player.activateElement().catch(() => undefined);
+  }, []);
 
   const current = queue[index] ?? null;
 
@@ -459,19 +539,27 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
 
   useEffect(() => {
     if (!sdkEnabled || !clientId) {
-      setSdkStatus('off');
+      setSdkState('off');
+      setDevice(null);
       return;
     }
 
     let disposed = false;
+    let started = false;
+    let retryTimer: number | undefined;
+    let readyTimer: number | undefined;
 
     const init = () => {
-      if (disposed) return;
+      if (disposed || started) return;
       if (!window.Spotify) {
         window.onSpotifyWebPlaybackSDKReady = init;
         return;
       }
-      setSdkStatus('loading');
+
+      started = true;
+      window.clearTimeout(retryTimer);
+      setSdkState('loading');
+
       const player = new window.Spotify.Player({
         name: 'Nada Web Player',
         getOAuthToken: (callback) => {
@@ -483,29 +571,58 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       });
       sdkPlayerRef.current = player;
 
+      readyTimer = window.setTimeout(() => {
+        if (disposed || deviceIdRef.current) return;
+        setSdkState('error');
+        setError(
+          'Pemutar Spotify tidak merespons. Coba muat ulang halaman atau matikan pemblokir iklan.',
+        );
+      }, 15_000);
+
       player.addListener('ready', ((payload: { device_id: string }) => {
         if (disposed) return;
-        setDeviceId(payload.device_id);
-        setSdkStatus('ready');
+        window.clearTimeout(readyTimer);
+        setDevice(payload.device_id);
+        setSdkState('ready');
       }) as never);
 
       player.addListener('not_ready', (() => {
         if (disposed) return;
-        setDeviceId(null);
+        setDevice(null);
       }) as never);
 
       player.addListener('initialization_error', ((payload: SpotifySdkError) => {
-        setSdkStatus('error');
-        setError(`Pemutar Spotify gagal dimuat: ${payload.message}`);
+        if (disposed) return;
+        setSdkState('error');
+        setError(
+          `Pemutar Spotify gagal dimuat: ${payload.message}. Coba Chrome/Edge tanpa pemblokir iklan.`,
+        );
       }) as never);
 
       player.addListener('authentication_error', (() => {
-        setSdkStatus('error');
-        setError('Sesi Spotify kedaluwarsa. Coba login ulang.');
+        if (disposed) return;
+        setSdkState('error');
+        setError('Sesi Spotify kedaluwarsa. Login ulang untuk melanjutkan.');
       }) as never);
 
-      player.addListener('account_error', (() => {
-        setSdkStatus('no-premium');
+      player.addListener('account_error', ((payload: SpotifySdkError) => {
+        if (disposed) return;
+        setSdkState('no-premium');
+        setError(
+          payload?.message
+            ? `Akun Spotify tidak bisa memakai pemutar langsung: ${payload.message}`
+            : 'Akun Spotify ini tidak bisa memakai pemutar langsung. Paket Premium mobile-only tidak didukung Spotify SDK.',
+        );
+      }) as never);
+
+      player.addListener('autoplay_failed', (() => {
+        if (disposed) return;
+        setError('Browser memblokir pemutaran otomatis. Tekan tombol putar sekali lagi.');
+      }) as never);
+
+      player.addListener('playback_error', ((payload: SpotifySdkError) => {
+        if (disposed) return;
+        setError(`Spotify gagal memutar lagu: ${payload?.message ?? 'coba lagi.'}`);
       }) as never);
 
       player.addListener('player_state_changed', ((state: SpotifySdkState | null) => {
@@ -518,12 +635,29 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
         if (found >= 0) setIndex(found);
       }) as never);
 
-      void player.connect();
+      void player.connect().then((ok) => {
+        if (!ok && !disposed) {
+          setSdkState('error');
+          setError(
+            'Pemutar Spotify gagal tersambung. Cek koneksi, lalu login ulang kalau masih gagal.',
+          );
+        }
+      });
     };
 
     const existing = document.getElementById('spotify-player-sdk');
     if (existing) {
       init();
+      // Kalau skrip sudah ada tapi belum selesai dimuat, tunggu sampai siap.
+      const poll = () => {
+        if (disposed || started) return;
+        if (window.Spotify) {
+          init();
+          return;
+        }
+        retryTimer = window.setTimeout(poll, 250);
+      };
+      if (!window.Spotify) poll();
     } else {
       window.onSpotifyWebPlaybackSDKReady = init;
       const script = document.createElement('script');
@@ -535,42 +669,58 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
 
     return () => {
       disposed = true;
+      window.clearTimeout(retryTimer);
+      window.clearTimeout(readyTimer);
       sdkPlayerRef.current?.disconnect();
       sdkPlayerRef.current = null;
+      deviceIdRef.current = null;
     };
-  }, [clientId, sdkEnabled]);
+  }, [clientId, sdkEnabled, setDevice, setSdkState]);
 
   // -------------------------------------------------------------------------
   // Kontrol
   // -------------------------------------------------------------------------
-  const spotifyAvailable = Boolean(premium && sdkStatus === 'ready' && deviceId && clientId);
-
   const playThroughSpotify = useCallback(
     async (tracks: Track[]): Promise<boolean> => {
       const uris = tracks.map((track) => track.uri).filter((uri): uri is string => Boolean(uri));
-      if (!clientId || !deviceId || uris.length === 0) return false;
+      const device = deviceIdRef.current;
+      if (!clientId || !device || uris.length === 0) return false;
 
       const token = await getAccessToken(clientId);
-      if (!token) return false;
+      if (!token) {
+        setError('Sesi Spotify berakhir. Login ulang untuk melanjutkan.');
+        return false;
+      }
 
-      const response = await fetch(
-        `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+      let response: Response;
+      try {
+        response = await fetch(
+          `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(device)}`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ uris }),
           },
-          body: JSON.stringify({ uris }),
-        },
-      );
+        );
+      } catch {
+        setError('Tidak bisa menghubungi Spotify. Cek koneksi internet lalu coba lagi.');
+        return false;
+      }
 
-      if (!response.ok) return false;
+      if (!response.ok) {
+        const raw = await readSpotifyError(response);
+        setError(describeSpotifyError(response.status, raw));
+        return false;
+      }
+
       setEngine('spotify');
       setIsPlaying(true);
       return true;
     },
-    [clientId, deviceId],
+    [clientId],
   );
 
   const playPreview = useCallback(
@@ -677,6 +827,9 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       const track = tracks[startIndex];
       if (!track) return;
 
+      // Masih di jalur klik pengguna: buka kunci autoplay elemen SDK.
+      activateSpotify();
+
       startingRef.current = true;
       setError(null);
       setQueue(tracks);
@@ -709,28 +862,39 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
           if (ok) return;
         }
 
-        if (spotifyAvailable) {
-          const ok = await playThroughSpotify(tracks.slice(startIndex));
-          if (ok) return;
+        if (track.uri && premiumRef.current) {
+          // SDK kadang butuh beberapa detik setelah refresh. Tunggu dulu
+          // daripada langsung jatuh ke preview yang sering tidak tersedia.
+          const ready = deviceIdRef.current ? true : await waitForSpotifyDevice();
+          if (ready) {
+            const ok = await playThroughSpotify(tracks.slice(startIndex));
+            if (ok) return;
+          }
         }
 
         const ok = await playPreview(track);
         if (!ok) {
           setIsPlaying(false);
           setEngine('idle');
-          setError(
-            track.streamUrl
-              ? 'Audio lokal gagal diputar. Cek file di folder audio/imports.'
-              : track.previewUrl
-                ? 'Lagu ini gagal diputar.'
-                : 'Lagu ini tidak punya preview, dan pemutar Premium belum aktif. Login Spotify Premium untuk memutar lagu utuh.',
-          );
+          const fallback = track.streamUrl
+            ? 'Audio lokal gagal diputar. Cek koneksi ke file audio.'
+            : sdkStatusRef.current === 'no-premium'
+              ? 'Akun Spotify ini tidak bisa memakai pemutar langsung. Paket Premium mobile-only tidak didukung Spotify — coba Premium Individual/Duo/Family.'
+              : sdkStatusRef.current === 'error'
+                ? 'Pemutar Spotify gagal dimuat. Coba Chrome/Edge dan matikan pemblokir iklan.'
+                : sdkStatusRef.current === 'loading'
+                  ? 'Pemutar Spotify masih disiapkan. Tunggu sebentar lalu tekan putar lagi.'
+                  : track.uri
+                    ? 'Login Spotify Premium untuk memutar lagu utuh. Spotify tidak lagi menyediakan preview untuk lagu ini.'
+                    : 'Lagu ini tidak bisa diputar.';
+          setError((previous) => previous ?? fallback);
         }
       } finally {
         startingRef.current = false;
       }
     },
     [
+      activateSpotify,
       audio,
       instrumentalAudio,
       localAudio,
@@ -739,8 +903,8 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       playRaw,
       playStems,
       playThroughSpotify,
-      spotifyAvailable,
       vocalAudio,
+      waitForSpotifyDevice,
     ],
   );
 
@@ -803,6 +967,8 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
       return;
     }
 
+    activateSpotify();
+
     if (engineRef.current === 'stems') {
       if (vocalAudio.paused) {
         if (stemGraphRef.current) void stemGraphRef.current.ctx.resume();
@@ -844,7 +1010,17 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
     }
 
     playAt(index);
-  }, [audio, current, index, instrumentalAudio, localAudio, playAt, queue.length, vocalAudio]);
+  }, [
+    activateSpotify,
+    audio,
+    current,
+    index,
+    instrumentalAudio,
+    localAudio,
+    playAt,
+    queue.length,
+    vocalAudio,
+  ]);
 
   const seek = useCallback(
     (ms: number) => {
