@@ -292,9 +292,10 @@ export function AppShell() {
           {auth.spotifyConfigured && !auth.premium && !loginHintDismissed ? (
             <div className="banner" role="status">
               <div>
-                <strong>Mode preview.</strong> Login dengan akun Spotify Premium untuk memutar lagu
-                utuh. Spotify sudah tidak menyediakan preview untuk sebagian besar lagu — lagu import
-                di bagian atas tetap bisa diputar penuh dengan efeknya.
+                <strong>Mode preview.</strong>{' '}
+                {auth.me
+                  ? 'Akun Spotify sudah login, tapi status Premium tidak terbaca/premium tidak aktif. Logout lalu login lagi (izinkan akses akun), dan pastikan paket Premium Individual/Duo/Family/Student (bukan Mini).'
+                  : 'Login dengan akun Spotify Premium untuk memutar lagu utuh. Spotify sudah tidak menyediakan preview untuk sebagian besar lagu - lagu import di bagian atas tetap bisa diputar penuh dengan efeknya.'}
               </div>
               <button
                 type="button"

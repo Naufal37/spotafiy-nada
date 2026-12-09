@@ -588,7 +588,13 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
 
       player.addListener('not_ready', (() => {
         if (disposed) return;
+        // Device hilang (koneksi putus / browser menonaktifkan). Jangan biarkan
+        // status tetap "ready" tanpa device, karena itu bikin startAt jatuh ke
+        // pesan "login premium" yang menyesatkan.
         setDevice(null);
+        if (sdkStatusRef.current !== 'no-premium' && sdkStatusRef.current !== 'error') {
+          setSdkState('loading');
+        }
       }) as never);
 
       player.addListener('initialization_error', ((payload: SpotifySdkError) => {
@@ -869,6 +875,17 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
           if (ready) {
             const ok = await playThroughSpotify(tracks.slice(startIndex));
             if (ok) return;
+          } else {
+            const status = sdkStatusRef.current;
+            const detail =
+              status === 'no-premium'
+                ? 'Akun Spotify ini tidak punya akses pemutar web. Paket Premium Mini/mobile-only tidak didukung Web Playback SDK; pakai Premium Individual/Duo/Family.'
+                : status === 'error'
+                  ? 'Pemutar Spotify gagal dimuat. Coba refresh halaman, pakai Chrome/Edge, dan matikan pemblokir iklan.'
+                  : status === 'loading' || status === 'off'
+                    ? 'Pemutar Spotify belum siap (perangkat belum aktif). Tunggu beberapa detik lalu tekan putar lagi. Kalau tetap begitu, pastikan login Spotify Premium berhasil dan buka di Chrome/Edge.'
+                    : 'Pemutar Spotify belum siap. Coba refresh halaman lalu tekan putar lagi.';
+            setError((previous) => previous ?? detail);
           }
         }
 
@@ -885,7 +902,9 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
                 : sdkStatusRef.current === 'loading'
                   ? 'Pemutar Spotify masih disiapkan. Tunggu sebentar lalu tekan putar lagi.'
                   : track.uri
-                    ? 'Login Spotify Premium untuk memutar lagu utuh. Spotify tidak lagi menyediakan preview untuk lagu ini.'
+                    ? premiumRef.current
+                      ? 'Pemutar Spotify Premium belum aktif. Tunggu sebentar lalu tekan putar lagi, atau refresh halaman.'
+                      : 'Lagu ini tidak punya preview. Untuk memutar lagu utuh, login dengan akun Spotify Premium (bukan Mini/mobile-only) lalu pastikan status Premium terbaca di aplikasi.'
                     : 'Lagu ini tidak bisa diputar.';
           setError((previous) => previous ?? fallback);
         }

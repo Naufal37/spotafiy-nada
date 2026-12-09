@@ -184,7 +184,14 @@ export function Sidebar({
               )}
               <span className="account-btn__body">
                 <strong>{me.display_name ?? 'Akun Spotify'}</strong>
-                <small>{me.product === 'premium' ? 'Premium' : 'Free'} · keluar</small>
+                <small>
+                  {me.product === 'premium'
+                    ? 'Premium'
+                    : me.product
+                      ? `Akun: ${me.product}`
+                      : 'Status Premium tidak terbaca'}{' '}
+                  · keluar
+                </small>
               </span>
             </button>
           ) : (
