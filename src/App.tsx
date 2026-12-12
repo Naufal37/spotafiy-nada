@@ -4,7 +4,7 @@ import { LibraryProvider, useLibrary } from './lib/library';
 import { PlayerProvider } from './lib/player';
 
 /**
- * PlayerProvider butuh Client ID + status Premium dari auth, dan butuh
+ * PlayerProvider butuh Client ID + status login dari auth, dan butuh
  * pushRecent dari library — jadi dijembatani di komponen kecil ini supaya
  * urutan provider tetap jelas.
  */
@@ -15,7 +15,7 @@ function PlayerBridge() {
   return (
     <PlayerProvider
       clientId={auth.clientId}
-      premium={auth.premium}
+      loggedIn={auth.loggedIn}
       onTrackStart={library.pushRecent}
     >
       <AppShell />

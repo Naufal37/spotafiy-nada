@@ -189,7 +189,7 @@ export function Sidebar({
                     ? 'Premium'
                     : me.product
                       ? `Akun: ${me.product}`
-                      : 'Status Premium tidak terbaca'}{' '}
+                      : 'Spotify tersambung · status paket tidak tersedia'}{' '}
                   · keluar
                 </small>
               </span>

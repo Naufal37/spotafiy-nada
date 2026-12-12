@@ -174,12 +174,12 @@ const PlayerContext = createContext<PlayerApi | null>(null);
 
 interface PlayerProviderProps {
   clientId: string | null;
-  premium: boolean;
+  loggedIn: boolean;
   onTrackStart?: (track: Track) => void;
   children: ReactNode;
 }
 
-export function PlayerProvider({ clientId, premium, onTrackStart, children }: PlayerProviderProps) {
+export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: PlayerProviderProps) {
   const [audio] = useState(() => {
     const element = new Audio();
     element.preload = 'metadata';
@@ -226,7 +226,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
   const sdkPlayerRef = useRef<SpotifySdkPlayer | null>(null);
   const deviceIdRef = useRef<string | null>(null);
   const sdkStatusRef = useRef<SdkStatus>('off');
-  const premiumRef = useRef(premium);
+  const loggedInRef = useRef(loggedIn);
   const graphRef = useRef<SpatialGraph | null>(null);
   const stemGraphRef = useRef<StemGraph | null>(null);
   const onTrackStartRef = useRef(onTrackStart);
@@ -255,8 +255,8 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
   }, [queue]);
 
   useEffect(() => {
-    premiumRef.current = premium;
-  }, [premium]);
+    loggedInRef.current = loggedIn;
+  }, [loggedIn]);
 
   useEffect(() => {
     sdkStatusRef.current = sdkStatus;
@@ -535,7 +535,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
   // -------------------------------------------------------------------------
   // Web Playback SDK (butuh Premium)
   // -------------------------------------------------------------------------
-  const sdkEnabled = Boolean(clientId) && premium;
+  const sdkEnabled = Boolean(clientId) && loggedIn;
 
   useEffect(() => {
     if (!sdkEnabled || !clientId) {
@@ -868,7 +868,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
           if (ok) return;
         }
 
-        if (track.uri && premiumRef.current) {
+        if (track.uri && loggedInRef.current) {
           // SDK kadang butuh beberapa detik setelah refresh. Tunggu dulu
           // daripada langsung jatuh ke preview yang sering tidak tersedia.
           const ready = deviceIdRef.current ? true : await waitForSpotifyDevice();
@@ -902,7 +902,7 @@ export function PlayerProvider({ clientId, premium, onTrackStart, children }: Pl
                 : sdkStatusRef.current === 'loading'
                   ? 'Pemutar Spotify masih disiapkan. Tunggu sebentar lalu tekan putar lagi.'
                   : track.uri
-                    ? premiumRef.current
+                    ? loggedInRef.current
                       ? 'Pemutar Spotify Premium belum aktif. Tunggu sebentar lalu tekan putar lagi, atau refresh halaman.'
                       : 'Lagu ini tidak punya preview. Untuk memutar lagu utuh, login dengan akun Spotify Premium (bukan Mini/mobile-only) lalu pastikan status Premium terbaca di aplikasi.'
                     : 'Lagu ini tidak bisa diputar.';

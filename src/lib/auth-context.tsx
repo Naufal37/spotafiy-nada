@@ -24,6 +24,7 @@ interface AuthApi {
   clientId: string | null;
   me: SpotifyMe | null;
   premium: boolean;
+  loggedIn: boolean;
   error: string | null;
   login: () => Promise<void>;
   logout: () => void;
@@ -123,6 +124,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clientId: config.clientId,
       me,
       premium: me?.product === 'premium',
+      // Spotify no longer returns `product` for Development Mode apps.
+      // A valid user profile proves login; the SDK will confirm playback access.
+      loggedIn: Boolean(me),
       error,
       login,
       logout,

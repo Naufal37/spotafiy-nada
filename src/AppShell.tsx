@@ -289,12 +289,14 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {auth.spotifyConfigured && !auth.premium && !loginHintDismissed ? (
+          {auth.spotifyConfigured && (!auth.loggedIn || !auth.premium) && !loginHintDismissed ? (
             <div className="banner" role="status">
               <div>
-                <strong>Mode preview.</strong>{' '}
+                <strong>{auth.loggedIn && !auth.me?.product ? 'Spotify tersambung.' : 'Mode preview.'}</strong>{' '}
                 {auth.me
-                  ? 'Akun Spotify sudah login, tapi status Premium tidak terbaca/premium tidak aktif. Logout lalu login lagi (izinkan akses akun), dan pastikan paket Premium Individual/Duo/Family/Student (bukan Mini).'
+                  ? auth.me.product === 'free' || auth.me.product === 'open'
+                    ? 'Akun Spotify ini terdeteksi sebagai Free. Premium diperlukan untuk memutar lagu utuh.'
+                    : 'Akun Spotify sudah tersambung. Spotify tidak mengirim status paket untuk aplikasi Development Mode; tekan putar dan Spotify akan memeriksa akses Premium.'
                   : 'Login dengan akun Spotify Premium untuk memutar lagu utuh. Spotify sudah tidak menyediakan preview untuk sebagian besar lagu - lagu import di bagian atas tetap bisa diputar penuh dengan efeknya.'}
               </div>
               <button
@@ -308,7 +310,7 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {auth.premium &&
+          {auth.loggedIn &&
           !sdkHintDismissed &&
           (player.sdkStatus === 'no-premium' || player.sdkStatus === 'error') ? (
             <div className="banner" role="status">
