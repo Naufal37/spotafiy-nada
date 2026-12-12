@@ -19,6 +19,7 @@ import { LibraryView } from './views/LibraryView';
 import { SearchResultsView } from './views/SearchResultsView';
 import { TrackDetailOverlay } from './components/TrackDetailOverlay';
 import { AdminView } from './components/AdminView';
+import { PlaylistView } from './views/PlaylistView';
 
 export function AppShell() {
   const auth = useAuth();
@@ -422,11 +423,18 @@ export function AppShell() {
 
           {!adminOpen && view === 'library' ? (
             <LibraryView
-              queue={player.queue}
-              availableTracks={playlistTrackSource}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
               onOpenSearch={() => setSearchOpen(true)}
               onOpenTrack={setDetailTrack}
+            />
+          ) : null}
+          {!adminOpen && view === 'playlists' ? (
+            <PlaylistView
+              queue={player.queue}
+              availableTracks={playlistTrackSource}
+              ownerName={auth.me?.display_name ?? 'Pengguna Nada'}
+              ownerImage={auth.me?.images?.[0]?.url ?? null}
+              onPlay={(tracks, index) => player.playQueue(tracks, index)}
             />
           ) : null}
           {!adminOpen && view === 'listen' && searchPageQuery ? (

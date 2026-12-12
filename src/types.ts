@@ -77,4 +77,4 @@ export interface Playlist {
   cover?: string | null;
 }
 
-export type ViewId = 'listen' | 'library';
+export type ViewId = 'listen' | 'library' | 'playlists';

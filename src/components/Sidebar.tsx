@@ -1,6 +1,6 @@
 import type { ViewId } from '../types';
 import type { SpotifyMe } from '../lib/auth';
-import { IconListen, IconPlaylist, IconSearch, IconSpotify, IconShield } from './Icons';
+import { IconListen, IconPlaylist, IconQueue, IconSearch, IconSpotify, IconShield } from './Icons';
 
 interface SidebarProps {
   view: ViewId;
@@ -21,6 +21,7 @@ interface SidebarProps {
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof IconListen }[] = [
   { id: 'listen', label: 'Beranda', icon: IconListen },
   { id: 'library', label: 'Koleksi', icon: IconPlaylist },
+  { id: 'playlists', label: 'Playlist', icon: IconQueue },
 ];
 
 export function Sidebar({
@@ -86,7 +87,7 @@ export function Sidebar({
               >
                 <Icon size={22} />
                 <span>{item.label}</span>
-                {item.id === 'library' && playlists.length > 0 ? (
+                {item.id === 'playlists' && playlists.length > 0 ? (
                   <span className="nav-item__badge">{playlists.length}</span>
                 ) : null}
               </button>
