@@ -1,5 +1,7 @@
 import type { ViewId } from '../types';
+import type { Playlist } from '../types';
 import type { SpotifyMe } from '../lib/auth';
+import { Artwork } from './Artwork';
 import { IconListen, IconPlaylist, IconQueue, IconSearch, IconSpotify, IconShield } from './Icons';
 
 interface SidebarProps {
@@ -7,7 +9,9 @@ interface SidebarProps {
   onViewChange: (view: ViewId) => void;
   onOpenSearch: () => void;
   searchOpen: boolean;
-  playlists: { id: string; name: string; tracks: unknown[] }[];
+  playlists: Playlist[];
+  selectedPlaylistId: string | null;
+  onSelectPlaylist: (id: string) => void;
   me: SpotifyMe | null;
   canLogin: boolean;
   onLogin: () => void;
@@ -30,6 +34,8 @@ export function Sidebar({
   onOpenSearch,
   searchOpen,
   playlists,
+  selectedPlaylistId,
+  onSelectPlaylist,
   me,
   canLogin,
   onLogin,
@@ -106,6 +112,27 @@ export function Sidebar({
             <span>Cari lagu</span>
           </button>
         </nav>
+
+        {playlists.length > 0 ? (
+          <section className="sidebar-playlists" aria-label="Playlist kamu">
+            <h2 className="sidebar-playlists__title">Playlist kamu</h2>
+            <div className="sidebar-playlists__list">
+              {playlists.map((playlist) => (
+                <button
+                  type="button"
+                  key={playlist.id}
+                  className={`sidebar-playlist${selectedPlaylistId === playlist.id && view === 'playlists' ? ' is-active' : ''}`}
+                  onClick={() => { onSelectPlaylist(playlist.id); changeView('playlists'); }}
+                  title={playlist.name}
+                  aria-current={selectedPlaylistId === playlist.id && view === 'playlists' ? 'page' : undefined}
+                >
+                  <Artwork className="sidebar-playlist__cover" src={playlist.cover ?? playlist.tracks[0]?.artwork ?? null} seed={playlist.id} alt="" />
+                  <span className="sidebar-playlist__meta"><strong>{playlist.name}</strong><small>{playlist.tracks.length} lagu</small></span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <div className="sidebar__bottom">
           <button

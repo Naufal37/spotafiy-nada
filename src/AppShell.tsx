@@ -27,6 +27,7 @@ export function AppShell() {
   const player = usePlayer();
 
   const [view, setView] = useState<ViewId>('listen');
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -259,6 +260,8 @@ export function AppShell() {
         onOpenSearch={() => setSearchOpen(true)}
         searchOpen={searchOpen}
         playlists={library.playlists}
+        selectedPlaylistId={selectedPlaylistId}
+        onSelectPlaylist={setSelectedPlaylistId}
         me={auth.me}
         canLogin={Boolean(auth.clientId)}
         onLogin={handleLogin}
@@ -434,6 +437,8 @@ export function AppShell() {
               availableTracks={playlistTrackSource}
               ownerName={auth.me?.display_name ?? 'Pengguna Nada'}
               ownerImage={auth.me?.images?.[0]?.url ?? null}
+              selectedPlaylistId={selectedPlaylistId}
+              onSelectPlaylist={setSelectedPlaylistId}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
             />
           ) : null}

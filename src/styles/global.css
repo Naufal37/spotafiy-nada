@@ -280,6 +280,36 @@ a {
   padding: 8px 12px 20px;
 }
 
+.sidebar-playlists {
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px 8px;
+  border-top: 1px solid #242424;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sidebar-playlists__title {
+  margin: 0;
+  padding: 16px 10px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sidebar-playlists__list { display: grid; gap: 2px; }
+.sidebar-playlist { display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; min-height: 54px; padding: 6px 8px; border-radius: 6px; color: var(--text-secondary); text-align: left; transition: background-color 150ms ease, color 150ms ease; }
+.sidebar-playlist:hover,
+.sidebar-playlist.is-active { background: #1c1c1c; color: var(--text); }
+.sidebar-playlist__cover { width: 40px; height: 40px; flex: none; border-radius: 4px; object-fit: cover; }
+.sidebar-playlist__meta { display: grid; min-width: 0; gap: 3px; }
+.sidebar-playlist__meta strong,
+.sidebar-playlist__meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-playlist__meta strong { color: inherit; font-size: 13px; font-weight: 600; }
+.sidebar-playlist__meta small { color: var(--text-muted); font-size: 11px; }
+
 .nav-item {
   display: flex;
   align-items: center;
@@ -1693,7 +1723,7 @@ a {
   gap: clamp(20px, 3vw, 34px);
   min-height: 260px;
   margin: 0 -40px 24px;
-  padding: 28px 40px 22px;
+  padding: 60px 40px 22px;
   background: linear-gradient(180deg, #282828 0%, #171717 72%, #121212 100%);
 }
 
@@ -1745,13 +1775,22 @@ a {
 .playlist-hero__info { min-width: 0; }
 
 .playlist-back {
-  display: block;
-  margin-bottom: 18px;
+  position: absolute;
+  top: 16px;
+  left: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
   color: rgba(255, 255, 255, 0.78);
   font-size: 13px;
 }
 
-.playlist-back:hover { color: white; }
+.playlist-back:hover { background: rgba(0, 0, 0, 0.42); color: white; }
 
 .playlist-hero__title {
   margin: 4px 0 12px;
@@ -2826,8 +2865,10 @@ a {
     gap: 18px;
     margin-right: -16px;
     margin-left: -16px;
-    padding: 22px 16px;
+    padding: 58px 16px 22px;
   }
+
+  .playlist-back { left: 16px; }
 
   .playlist-hero__art-wrap,
   .playlist-hero__art {
