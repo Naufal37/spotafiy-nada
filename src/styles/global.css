@@ -2014,25 +2014,20 @@ a {
   display: grid;
   place-items: center;
   width: 38px;
-  height: 32px;
+  height: 38px;
   padding: 0;
-  border: 1px solid #393939;
-  border-radius: 7px;
-  background: #1b1b1b;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--text);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease), transform 0.16s var(--ease);
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease);
 }
 
 .mv-chip svg { display: block; }
 
 .mv-chip:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: #5a5a5a;
-  background: #272727;
-  color: #d6ff72;
+  background: var(--surface-active);
+  color: var(--text);
 }
 
 .spatial-toggle {
