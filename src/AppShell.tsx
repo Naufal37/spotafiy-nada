@@ -6,13 +6,12 @@ import { usePlayer } from './lib/player';
 import { loadLocalTracks } from './lib/localMusic';
 import { loadSupabaseTracks, mergeTracks } from './lib/supabaseTracks';
 import { loadDiscovery, SpotifyApiError } from './lib/spotify';
-import { vibeFor } from './lib/vibe';
 import { Sidebar } from './components/Sidebar';
 import { PlayerBar } from './components/PlayerBar';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SidePanel, type SideTab } from './components/SidePanel';
-import { VibeMetrics } from './components/VibeMetrics';
 import { NowPlayingVideo } from './components/NowPlayingVideo';
+import { Artwork } from './components/Artwork';
 import { IconClose, IconMenu, IconSearch, IconSpotify } from './components/Icons';
 import { HomeView } from './views/HomeView';
 import { LibraryView } from './views/LibraryView';
@@ -231,8 +230,6 @@ export function AppShell() {
     notify('Keluar dari Spotify. Katalog tetap bisa dipakai.');
   };
 
-  const vibe = current ? vibeFor(current) : null;
-
   return (
     <div
       className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}${resizingDrawer ? ' is-resizing-drawer' : ''}`}
@@ -429,12 +426,19 @@ export function AppShell() {
             }}
           />
           <div className="drawer__head">
-            <div>
-              <span className="eyebrow">Sedang diputar</span>
-              <h2 className="drawer__title">{current?.title ?? 'Belum ada lagu'}</h2>
-              {current ? (
-                <p className="drawer__artist">{current.artist} · {current.album}</p>
-              ) : null}
+            <div className="drawer__track">
+              <Artwork
+                className="drawer__art"
+                src={current?.artworkSmall ?? current?.artwork ?? null}
+                seed={current?.id ?? 'empty'}
+                alt={current?.album ?? 'Sampul lagu'}
+              />
+              <div className="drawer__meta">
+                <span className="eyebrow">Sedang diputar</span>
+                <h2 className="drawer__title">{current.title}</h2>
+                <p className="drawer__artist">{current.artist}</p>
+                <p className="drawer__album">{current.album}</p>
+              </div>
             </div>
             <div className="drawer__actions">
               <button
@@ -449,8 +453,6 @@ export function AppShell() {
           </div>
 
           <div className="drawer__body">
-            {vibe ? <VibeMetrics vibe={vibe} /> : null}
-
             {videoTrack ? (
               <NowPlayingVideo
                 key={videoTrack.id}

@@ -130,7 +130,6 @@ npm run preview
 - Status akun dan ketersediaan pemutaran langsung mengikuti dukungan Spotify Web Playback SDK.
 - Lirik hanya ditampilkan jika LRCLIB memiliki data yang cocok.
 - Data favorit, playlist, dan riwayat disimpan di browser pengguna.
-- Informasi suasana lagu di aplikasi merupakan perkiraan dari metadata, bukan analisis audio Spotify.
 
 ## Struktur proyek
 
