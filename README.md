@@ -1,6 +1,17 @@
-# Nada
+<div align="center">
+  <img src="public/nada-mark.svg" width="112" alt="Logo Nada" />
+  <h1>Nada</h1>
+  <p><strong>Temukan musik yang pas untuk suasana kamu.</strong></p>
+  <p>Pemutar musik web dengan pencarian Spotify, koleksi pribadi, antrean, dan lirik.</p>
+  <p>
+    <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" />
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+    <img alt="Vite" src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white" />
+  </p>
+  <p><a href="#fitur">Lihat fitur</a> · <a href="#menjalankan-di-komputer">Jalankan lokal</a> · <a href="#deploy-ke-vercel">Panduan deploy</a></p>
+</div>
 
-Nada adalah pemutar musik berbasis web dengan pencarian katalog Spotify, koleksi lagu, antrean, lirik, dan tampilan detail lagu. Antarmukanya memakai tema gelap yang sederhana dan responsif.
+---
 
 ## Fitur
 
