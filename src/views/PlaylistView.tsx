@@ -337,7 +337,7 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
               <Artwork className="playlist-track-row__art" src={track.artworkSmall ?? track.artwork} seed={track.id} alt={track.album} />
               <span className="playlist-track-row__meta">
                 <strong>{track.title}</strong>
-                <span className="playlist-track-row__artist">{track.mvUrl ? <IconVideo className="playlist-track-row__mv" size={15} /> : null}{track.artist}</span>
+                <span className="playlist-track-row__artist">{track.mvUrl ? <IconVideo className="playlist-track-row__mv" size={16} strokeWidth={2} /> : null}{track.artist}</span>
               </span>
             </button>
             <span className="playlist-track-row__album" role="cell">{displayAlbum(track.album) || 'Single'}</span>

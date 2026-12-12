@@ -17,6 +17,7 @@ import {
   IconShare,
   IconVolume,
   IconVolumeOff,
+  IconVideo,
 } from './Icons';
 
 interface PlayerBarProps {
@@ -229,7 +230,7 @@ export function PlayerBar({
             aria-label="Tonton MV"
             title="Tonton MV"
           >
-            MV
+            <IconVideo size={18} />
           </button>
         ) : null}
 

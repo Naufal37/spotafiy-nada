@@ -1970,7 +1970,7 @@ a {
 .playlist-track-row__album,
 .playlist-track-row__duration { color: var(--text-secondary); font-size: 12px; }
 .playlist-track-row__artist { display: flex; align-items: center; gap: 4px; }
-.playlist-track-row__mv { flex: none; padding: 1px; border: 1px solid currentColor; border-radius: 3px; color: #b8b8b8; }
+.playlist-track-row__mv { display: block; flex: none; color: #b8b8b8; }
 .playlist-track-row.is-current .playlist-track-row__mv { color: #1ed760; }
 .playlist-track-row__remove { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 50%; color: var(--text-muted); transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms var(--ease); }
 .playlist-track-row__remove:hover { border-color: rgba(255, 104, 104, .28); background: rgba(155, 40, 40, .2); color: #ff8b8b; transform: scale(1.06); }
@@ -2026,11 +2026,13 @@ a {
   transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease), transform 0.16s var(--ease);
 }
 
+.mv-chip svg { display: block; }
+
 .mv-chip:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: #5a5a5a;
   background: #272727;
-  color: #fff;
+  color: #d6ff72;
 }
 
 .spatial-toggle {
