@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Track, ViewId } from './types';
 import { useAuth } from './lib/auth-context';
 import { useLibrary } from './lib/library';

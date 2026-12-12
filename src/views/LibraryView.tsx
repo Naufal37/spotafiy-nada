@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
-import type { Playlist, Track } from '../types';
+import type { Track } from '../types';
 import { useLibrary } from '../lib/library';
 import { TrackGrid } from '../components/TrackGrid';
 import { Artwork } from '../components/Artwork';
