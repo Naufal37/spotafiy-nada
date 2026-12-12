@@ -4,7 +4,7 @@ import { useLibrary } from '../lib/library';
 import { searchTracks, SpotifyApiError } from '../lib/spotify';
 import { displayAlbum, formatTime } from '../lib/format';
 import { Artwork } from '../components/Artwork';
-import { IconClose, IconEdit, IconPause, IconPlay, IconPlus, IconSearch, IconShuffle, IconTrash } from '../components/Icons';
+import { IconClose, IconEdit, IconPause, IconPlay, IconPlus, IconSearch, IconShuffle, IconTrash, IconVideo } from '../components/Icons';
 
 interface PlaylistViewProps {
   queue: Track[];
@@ -335,7 +335,10 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
             </span>
             <button type="button" className="playlist-track-row__main" role="cell" onClick={() => currentTrack?.id === track.id ? onToggle() : onPlay(playlistTracks, index)} aria-label={`${currentTrack?.id === track.id ? isPlaying ? 'Jeda' : 'Lanjutkan' : 'Putar'} ${track.title}`}>
               <Artwork className="playlist-track-row__art" src={track.artworkSmall ?? track.artwork} seed={track.id} alt={track.album} />
-              <span className="playlist-track-row__meta"><strong>{track.title}</strong><span>{track.artist}</span></span>
+              <span className="playlist-track-row__meta">
+                <strong>{track.title}</strong>
+                <span className="playlist-track-row__artist">{track.mvUrl ? <IconVideo className="playlist-track-row__mv" size={15} /> : null}{track.artist}</span>
+              </span>
             </button>
             <span className="playlist-track-row__album" role="cell">{displayAlbum(track.album) || 'Single'}</span>
             <span className="playlist-track-row__duration" role="cell">{formatTime(track.durationMs)}</span>

@@ -195,6 +195,15 @@ export function IconInfo(props: IconProps) {
   );
 }
 
+export function IconVideo(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function IconEdit(props: IconProps) {
   return (
     <svg {...base(props)}>

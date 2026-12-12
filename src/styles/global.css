@@ -291,12 +291,12 @@ a {
 
 .sidebar-playlists__title {
   margin: 0;
-  padding: 16px 10px 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
+  padding: 16px 10px 10px;
+  color: #e4e4e4;
+  font-family: var(--font-title);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .sidebar-playlists__list { display: grid; gap: 2px; }
@@ -1969,6 +1969,9 @@ a {
 .playlist-track-row__meta span,
 .playlist-track-row__album,
 .playlist-track-row__duration { color: var(--text-secondary); font-size: 12px; }
+.playlist-track-row__artist { display: flex; align-items: center; gap: 4px; }
+.playlist-track-row__mv { flex: none; padding: 1px; border: 1px solid currentColor; border-radius: 3px; color: #b8b8b8; }
+.playlist-track-row.is-current .playlist-track-row__mv { color: #1ed760; }
 .playlist-track-row__remove { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 50%; color: var(--text-muted); transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms var(--ease); }
 .playlist-track-row__remove:hover { border-color: rgba(255, 104, 104, .28); background: rgba(155, 40, 40, .2); color: #ff8b8b; transform: scale(1.06); }
 
@@ -2008,21 +2011,26 @@ a {
 
 .mv-chip {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 38px;
-  height: 38px;
+  height: 32px;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
+  border: 1px solid #393939;
+  border-radius: 7px;
+  background: #1b1b1b;
   color: var(--text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  transition: background-color 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease);
+  letter-spacing: 0.04em;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), opacity 0.16s var(--ease), transform 0.16s var(--ease);
 }
 
 .mv-chip:hover:not(:disabled) {
-  background: var(--surface-active);
+  transform: translateY(-1px);
+  border-color: #5a5a5a;
+  background: #272727;
+  color: #fff;
 }
 
 .spatial-toggle {
