@@ -1,122 +1,134 @@
-# nada.
+# Nada
 
-Pemutar musik dengan antarmuka gelap minimal terinspirasi **YouTube Music**:
-sidebar navigasi, bilah pemutar bawah, panel lirik/antrean, pencarian, Beranda,
-dan Koleksi. Katalog lagu diambil dari **Spotify Web API**, lirik dari **LRCLIB**,
-dan data pribadi (favorit, playlist, riwayat, volume) disimpan di `localStorage`
-browser. Koleksi 10D lokal bisa diambil dari manifest atau (opsional) dari
-Supabase untuk cover audio + MV/dance.
+Nada adalah pemutar musik berbasis web dengan pencarian katalog Spotify, koleksi lagu, antrean, lirik, dan tampilan detail lagu. Antarmukanya memakai tema gelap yang sederhana dan responsif.
 
-Desain mengikuti token di `design.md`: kanvas `#030303`, aksen netral,
-color-blocking tanpa shadow, dan tipografi Roboto.
+## Fitur
 
-## Stack
+- Cari lagu dan artis dari katalog Spotify, lalu buka hasil pencarian dalam halaman khusus.
+- Putar lagu lewat Spotify Web Playback SDK atau dengarkan preview jika Spotify menyediakannya.
+- Simpan lagu favorit, riwayat, antrean, dan playlist di browser.
+- Lihat lirik tersinkron dari LRCLIB jika tersedia.
+- Buka panel lirik, antrean, dan info lagu saat pemutar aktif.
+- Tambahkan audio, cover, dan video musik untuk koleksi Nada melalui manifest lokal atau Supabase.
+- Gunakan efek audio untuk lagu lokal yang mendukungnya.
 
-- React 19 + Vite 6 + TypeScript
-- Spotify Web API lewat proxy serverless `/api/spotify` (Client Secret aman di server)
-- Web Playback SDK (butuh Spotify Premium) + fallback preview 30 detik
-- LRCLIB untuk lirik (tanpa API key)
-- Koleksi 10D lokal + efek 10D (Web Audio API, model dari NEON – A2O LITE);
-  file yang efeknya sudah ada diputar apa adanya
-- Supabase opsional: tabel `tracks` + bucket `media` untuk cover, audio, dan MV
+## Teknologi
 
-## Menjalankan lokal
+- React 19, TypeScript, dan Vite 6
+- Spotify Web API untuk katalog dan pencarian
+- Spotify Web Playback SDK untuk pemutaran penuh di browser
+- LRCLIB untuk lirik
+- Supabase opsional untuk data lagu dan file media
 
-1. Install dependency:
+## Menjalankan di komputer
 
-   ```powershell
-   & "C:\Program Files\nodejs\npm.cmd" install
+**Persiapan:** Node.js 20 atau lebih baru.
+
+1. Pasang dependency:
+
+   ```bash
+   npm install
    ```
 
-2. Salin `.env.example` menjadi `.env.local`, lalu isi:
+2. Salin `.env.example` menjadi `.env.local`, lalu isi kredensial yang diperlukan:
 
    ```env
-   SPOTIFY_CLIENT_ID=...
-   SPOTIFY_CLIENT_SECRET=...
-   VITE_SUPABASE_URL=...       # opsional
-   VITE_SUPABASE_ANON_KEY=...  # opsional
+   SPOTIFY_CLIENT_ID=client_id_kamu
+   SPOTIFY_CLIENT_SECRET=client_secret_kamu
+
+   # Opsional, untuk koleksi Supabase
+   VITE_SUPABASE_URL=https://project-kamu.supabase.co
+   VITE_SUPABASE_ANON_KEY=anon_key_kamu
    ```
 
-   Supabase: jalankan `supabase/schema.sql`, lalu isi URL + anon key. Tanpa itu,
-   koleksi lokal dibaca dari `public/audio/imports/manifest.json`.
+   `SPOTIFY_CLIENT_SECRET` hanya digunakan oleh handler server di folder `api/`. Jangan masukkan nilainya ke kode frontend atau commit file `.env.local`.
 
-3. Jalankan:
+3. Jalankan aplikasi:
 
-   ```powershell
-   & "C:\Program Files\nodejs\npm.cmd" run dev
+   ```bash
+   npm run dev
    ```
 
-   Buka <http://127.0.0.1:5173>.
+4. Buka <http://127.0.0.1:5173>.
 
-> Di PowerShell, `npm` bisa diblokir execution policy. Pakai `npm.cmd` seperti
-> contoh di atas, atau `cmd /c npm run dev`.
+Di Windows PowerShell, kalau perintah `npm` terhalang execution policy, jalankan `npm.cmd` sebagai gantinya.
 
-## Membuat aplikasi Spotify
+## Menyiapkan Spotify
 
-1. Buka <https://developer.spotify.com/dashboard> → **Create app**.
-2. Isi nama bebas (mis. `nada player`) dan Redirect URI:
-   - `http://127.0.0.1:5173/` untuk lokal (Spotify menolak `localhost` sejak April 2025)
-   - `https://<domain-vercel-kamu>/` untuk produksi
-3. Salin **Client ID** dan **Client Secret**.
-4. Di dashboard Spotify, buka **Settings → User Management** dan tambahkan akun
-   Spotify yang akan dipakai (Developer mode membatasi 25 user).
+1. Buat aplikasi di [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+2. Tambahkan Redirect URI berikut di pengaturan aplikasi Spotify:
 
-Catatan:
+   ```text
+   http://127.0.0.1:5173/
+   ```
 
-- Katalog, pencarian, dan artwork **tidak butuh login** — cukup Client ID +
-  Secret di server (Client Credentials).
-- Login Spotify (PKCE) hanya untuk memutar lagu **utuh** lewat Web Playback SDK.
-  Akun harus **Premium**; akun Free hanya dapat preview 30 detik kalau lagunya
-  menyediakan `preview_url` (Spotify sering mengosongkannya).
-- Spotify **Audio Features** sudah ditutup untuk aplikasi baru, jadi angka
-  Energy/Warmth/Tempo di panel "The vibe" adalah **perkiraan dari metadata**
-  (populeritas, tahun rilis, durasi) — bukan analisis audio. Labelnya sudah
-  ditulis jujur di UI.
+   Untuk deployment, tambahkan juga alamat domain Nada, misalnya `https://nama-aplikasi.vercel.app/`.
 
-## Build & deploy
+3. Isi `SPOTIFY_CLIENT_ID` dan `SPOTIFY_CLIENT_SECRET` di `.env.local`.
+4. Untuk memutar lagu penuh di browser, login dengan akun Spotify yang memenuhi persyaratan Spotify Web Playback SDK. Lagu tanpa `preview_url` tidak dapat diputar sebagai preview.
 
-```powershell
-& "C:\Program Files\nodejs\npm.cmd" run build   # tsc --noEmit + vite build
-& "C:\Program Files\nodejs\npm.cmd" run preview # cek hasil build
+Katalog dan pencarian memakai kredensial server. Login Spotify di aplikasi digunakan untuk fitur pemutaran penuh.
+
+## Koleksi lagu dan video musik
+
+### Manifest lokal
+
+Daftar lagu lokal berada di `public/audio/imports/manifest.json`. Setiap entri dapat berisi `id`, `title`, `artist`, `album`, `file`, dan metadata opsional seperti `durationMs`, `stems`, `preserveEffects`, serta `mvUrl`. Gunakan URL file yang bisa diakses aplikasi. Cover lagu lokal dapat diatur melalui data lagu di Supabase.
+
+Contoh sederhana:
+
+```json
+[
+  {
+    "id": "lagu-contoh",
+    "title": "Lagu Contoh",
+    "artist": "Artis",
+    "album": "Album",
+    "file": "/audio/imports/lagu-contoh.mp3",
+    "mvUrl": "/media/lagu-contoh.mp4"
+  }
+]
 ```
 
-Vercel:
+### Supabase (opsional)
 
-1. Import repo, Framework Preset **Vite** (sudah diatur di `vercel.json`).
-2. Tambahkan Environment Variables `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
-   dan (opsional) `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-3. Deploy. Tambahkan domain hasil deploy ke Redirect URI aplikasi Spotify.
-4. `/api/config` dipakai frontend untuk tahu apakah Spotify sudah dikonfigurasi;
-   `/api/spotify` adalah proxy dengan allowlist endpoint dan cache 120 detik.
+Jalankan `supabase/schema.sql` melalui Supabase SQL Editor. Aplikasi membaca tabel `tracks` dan bucket publik `media`. Masukkan URL dan anon key Supabase ke environment variables. Kolom `mv_url` adalah alamat video untuk lagu terkait.
 
-## Batasan yang disengaja
+Spotify Web API tidak menyediakan URL video musik per lagu untuk fitur MV Nada. Karena itu, MV harus disediakan sendiri melalui `mvUrl` pada manifest atau `mv_url` di Supabase.
 
-- Tidak ada login admin atau upload via browser. Koleksi lokal dikelola manual
-  lewat `manifest.json` atau tabel Supabase; file disimpan di Storage/folder publik.
-- Tidak ada lirik karangan: kalau LRCLIB tidak punya lagunya, panel kosong.
-- Tidak ada tombol dekoratif: semua kontrol berfungsi, dan yang belum ada
-  sumbernya diberi label jelas.
-- Mood sync hanya mengubah suasana visual, bukan menganalisis audio.
-- Efek 10D (HRTF orbit ~8 detik, bass tetap tengah) hanya berlaku untuk lagu
-  import: Spotify SDK tidak bisa di-routing ke Web Audio, jadi efek tidak
-  dipaksakan ke lagu Spotify.
-- Mode Split memakai crossfade gain antar kanal kiri/kanan, bukan pan biasa.
-- Entri manifest dengan `preserveEffects: true` tidak melewati Web Audio sama
-  sekali (dipakai untuk file yang efek 10D-nya sudah tertanam).
-- Stem vokal/instrumen hasil Demucs disimpan lokal di `public/audio/imports/`
-  dan tidak otomatis di-commit kalau tidak mau dipublish.
-- `prefers-reduced-motion` dihormati; semua kontrol punya label `aria`.
+## Build
 
-## Struktur
-
-```
-api/            endpoint serverless (config + proxy Spotify), mandiri tanpa import lokal
-src/
-  components/   sidebar, player bar, side panel, search, cards, icons
-  lib/          auth PKCE, player, library, storage, lyrics, vibe, spotify, supabase
-  views/        Home, Library (Playlists)
-  styles/       token & seluruh styling YouTube Music-inspired
+```bash
+npm run build
+npm run preview
 ```
 
-Data lama (MP3/cover versi sebelumnya) dipindahkan ke
-`D:\nada-fullstack-backup\uploads` sebelum dihapus dari repo.
+`npm run build` menjalankan pemeriksaan TypeScript, lalu membuat hasil produksi ke folder `dist/`.
+
+## Deploy ke Vercel
+
+1. Hubungkan repository GitHub ke Vercel dengan preset **Vite**.
+2. Tambahkan environment variables `SPOTIFY_CLIENT_ID` dan `SPOTIFY_CLIENT_SECRET`.
+3. Tambahkan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` jika memakai Supabase.
+4. Daftarkan URL deployment sebagai Redirect URI di Spotify Developer Dashboard.
+5. Deploy. Endpoint serverless `/api/config` dan `/api/spotify` digunakan oleh aplikasi.
+
+## Catatan
+
+- Preview Spotify hanya tersedia jika Spotify menyertakan `preview_url` untuk lagu tersebut.
+- Status akun dan ketersediaan pemutaran langsung mengikuti dukungan Spotify Web Playback SDK.
+- Lirik hanya ditampilkan jika LRCLIB memiliki data yang cocok.
+- Data favorit, playlist, dan riwayat disimpan di browser pengguna.
+- Informasi suasana lagu di aplikasi merupakan perkiraan dari metadata, bukan analisis audio Spotify.
+
+## Struktur proyek
+
+```text
+api/                         Handler serverless konfigurasi dan proxy Spotify
+public/audio/imports/        Manifest koleksi audio lokal
+src/components/              Navigasi, pemutar, pencarian, panel, dan detail lagu
+src/lib/                     Integrasi Spotify, player, lirik, koleksi, dan Supabase
+src/views/                   Beranda, Koleksi, dan halaman hasil pencarian
+src/styles/                  Gaya dan tata letak aplikasi
+supabase/schema.sql          Skema tabel dan bucket media
+```
