@@ -868,7 +868,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         instrumentalAudio.pause();
 
         // File yang sudah punya efek sendiri diputar apa adanya.
-        if (track.preserveEffects && track.streamUrl) {
+        if ((track.preserveEffects || track.bypassProcessing) && track.streamUrl) {
           const ok = await playRaw(track);
           if (ok) return;
         }

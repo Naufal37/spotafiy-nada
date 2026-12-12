@@ -47,6 +47,7 @@ export async function loadSupabaseTracks(): Promise<Track[] | null> {
     streamUrl: row.audio_url || null,
     stems: null,
     preserveEffects: row.preserve_effects === true,
+    bypassProcessing: true,
     explicit: false,
     popularity: 0,
     releaseYear: null,

@@ -16,6 +16,8 @@ export interface Track {
   stems?: { vocals: string; instrumental: string } | null;
   /** File sudah punya efek sendiri (mis. 10D), jangan diproses Web Audio. */
   preserveEffects?: boolean;
+  /** Audio cloud diputar langsung tanpa pemrosesan efek Web Audio. */
+  bypassProcessing?: boolean;
   /** URL video MV/dance dari Supabase Storage. */
   mvUrl?: string | null;
   explicit: boolean;
