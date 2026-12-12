@@ -66,6 +66,7 @@ export function HomeView({
         </div>
         {heroTrack ? (
           <Artwork
+            key={heroTrack.id}
             className="hero__art"
             src={heroTrack.artwork}
             seed={heroTrack.id}

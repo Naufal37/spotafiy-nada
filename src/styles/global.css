@@ -104,6 +104,14 @@ button:disabled {
   opacity: 0.45;
 }
 
+.pill:not(:disabled):active,
+.ctrl-btn:not(:disabled):active,
+.icon-btn:not(:disabled):active,
+.nav-item:not(:disabled):active,
+.search-pill:active {
+  transform: scale(0.96);
+}
+
 input {
   color: var(--text);
 }
@@ -780,6 +788,11 @@ a {
 
 .track-card__art-button .track-card__art {
   height: 100%;
+  transition: transform 0.32s var(--ease);
+}
+
+.track-card:hover .track-card__art-button .track-card__art {
+  transform: scale(1.035);
 }
 
 .track-card__title,
@@ -814,12 +827,14 @@ a {
   background: var(--text);
   color: var(--canvas);
   opacity: 0;
-  transition: opacity 0.16s var(--ease);
+  transform: scale(0.88);
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
 }
 
 .track-card:hover .track-card__play,
 .track-card:focus-within .track-card__play {
   opacity: 1;
+  transform: scale(1);
 }
 
 .search-page { padding-top: var(--space-md); }
@@ -845,6 +860,7 @@ a {
 .track-detail__artist { color: var(--text-secondary); }
 .detail-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--text-secondary); }
 .detail-close:hover, .detail-action:hover { background: var(--surface-active); color: var(--text); }
+.track-detail { animation: dialog-enter 0.22s var(--ease) both; }
 .track-detail__facts { display: grid; gap: 12px; margin: 24px 0; }
 .track-detail__facts div { display: grid; grid-template-columns: 72px 1fr; gap: 12px; }
 .track-detail__facts dt { color: var(--text-secondary); }
@@ -859,6 +875,7 @@ a {
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--black);
+  animation: panel-content-enter 0.24s var(--ease) both;
 }
 
 .now-video__frame {
@@ -1128,6 +1145,7 @@ a {
   object-fit: contain;
   background: var(--surface-raised);
   transform: translateY(-50%);
+  animation: artwork-arrive 0.45s var(--ease) both;
 }
 
 /* ==========================================================================
@@ -1532,6 +1550,7 @@ a {
   border-radius: 0;
   background: var(--surface);
   overflow: hidden;
+  animation: drawer-enter 0.24s var(--ease) both;
 }
 
 .drawer__resize-handle {
@@ -1665,6 +1684,7 @@ a {
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 700;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
 }
 
 .tab:hover {
@@ -1681,6 +1701,7 @@ a {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  animation: panel-content-enter 0.2s var(--ease) both;
 }
 
 .scroll {
@@ -1818,6 +1839,7 @@ a {
   justify-content: center;
   padding: 12vh var(--space-md) var(--space-md);
   background: rgba(0, 0, 0, 0.72);
+  animation: overlay-enter 0.18s ease-out both;
 }
 
 .search {
@@ -1829,6 +1851,32 @@ a {
   border-radius: 12px;
   background: #0b0b0b;
   overflow: hidden;
+  animation: dialog-enter 0.2s var(--ease) both;
+}
+
+@keyframes overlay-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-enter {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes drawer-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes panel-content-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes artwork-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .search__head {
@@ -1902,6 +1950,12 @@ a {
 
 .search__submit:hover:not(:disabled) {
   background: #fff;
+}
+
+.search__submit:not(:disabled):active,
+.track-card__play:active,
+.detail-action:active {
+  transform: scale(0.96);
 }
 
 .search__submit:disabled {

@@ -124,7 +124,7 @@ export function SidePanel({
         </button>
       </div>
 
-      <div className="tab-panel">
+      <div className="tab-panel" key={activeTab}>
         {activeTab === 'lyrics' ? (
           <div
             className="scroll scroll--lyrics"
