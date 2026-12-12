@@ -63,6 +63,7 @@ export function AppShell() {
     videoTrackId && current?.id === videoTrackId && current.mvUrl ? current : null;
 
   const notify = useCallback((message: string) => setToast(message), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const lastAuthError = useRef<string | null>(null);
 
   useEffect(() => {
@@ -500,7 +501,7 @@ export function AppShell() {
 
       <SearchOverlay
         open={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        onClose={closeSearch}
         onSubmit={handleSearchSubmit}
         onPlay={(_track, results, index) => {
           player.playQueue(results, index);

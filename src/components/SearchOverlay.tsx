@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../types';
 import { searchTracks, SpotifyApiError } from '../lib/spotify';
 import { Artwork } from './Artwork';
-import { IconPlus, IconSearch } from './Icons';
+import { IconClose, IconPlus, IconSearch } from './Icons';
 
 interface SearchOverlayProps {
   open: boolean;
@@ -22,6 +22,10 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
 
   useEffect(() => {
     if (!open) return;
+    setQuery('');
+    setResults([]);
+    setError(null);
+    setLoading(false);
     setCursor(0);
     const timer = window.setTimeout(() => inputRef.current?.focus(), 60);
     const onKey = (event: KeyboardEvent) => {
@@ -33,6 +37,15 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
       window.removeEventListener('keydown', onKey);
     };
   }, [open, onClose]);
+
+  const submit = () => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setQuery('');
+    setResults([]);
+    setError(null);
+    onSubmit(trimmed);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -101,22 +114,43 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
             ref={inputRef}
             className="search__input"
             type="search"
-            placeholder="Cari lagu, artis, atau album…"
+            placeholder="Cari judul lagu, artis, atau album"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                setCursor((previous) => Math.min(results.length - 1, previous + 1));
+                setCursor((previous) => Math.min(Math.max(0, results.length - 1), previous + 1));
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
                 setCursor((previous) => Math.max(0, previous - 1));
               } else if (event.key === 'Enter') {
-                if (query.trim()) onSubmit(query.trim());
+                event.preventDefault();
+                submit();
               }
             }}
             aria-label="Kata kunci pencarian"
           />
+          {query ? (
+            <button
+              type="button"
+              className="search__clear"
+              onClick={() => {
+                setQuery('');
+                setResults([]);
+                setError(null);
+                inputRef.current?.focus();
+              }}
+              aria-label="Hapus kata pencarian"
+              title="Hapus"
+            >
+              <IconClose size={16} />
+            </button>
+          ) : null}
+          <button type="button" className="search__submit" onClick={submit} disabled={!query.trim()}>
+            <IconSearch size={16} />
+            <span>Cari</span>
+          </button>
           <span className="search__hint">ESC</span>
         </div>
 
