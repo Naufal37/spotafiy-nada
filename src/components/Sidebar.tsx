@@ -109,7 +109,7 @@ export function Sidebar({
             title="Cari lagu, artis, atau album"
           >
             <IconSearch size={22} />
-            <span>Cari</span>
+            <span>Cari lagu</span>
           </button>
         </nav>
 
