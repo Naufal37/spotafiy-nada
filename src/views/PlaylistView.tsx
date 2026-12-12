@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ChangeEvent, type CSSProperties } from 'react';
 import type { Playlist, Track } from '../types';
 import { useLibrary } from '../lib/library';
 import { searchTracks, SpotifyApiError } from '../lib/spotify';
@@ -37,7 +37,6 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
   const [spotifyResults, setSpotifyResults] = useState<Track[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const coverInput = useRef<HTMLInputElement | null>(null);
 
   const selected = playlists.find((playlist) => playlist.id === selectedId) ?? null;
@@ -58,7 +57,6 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
     setQuery('');
     setSpotifyResults([]);
     setError('');
-    setNotice('');
   };
 
   const makePlaylist = (tracks: Track[] = []) => {
@@ -72,7 +70,6 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
     if (!selected || !draftName.trim()) return;
     updatePlaylist(selected.id, { name: draftName.trim() });
     setEditing(false);
-    setNotice('Nama playlist disimpan.');
   };
 
   const searchSpotify = async (event: FormEvent) => {
@@ -102,7 +99,6 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
     try {
       const cover = await preparePlaylistCover(file);
       updatePlaylist(selected.id, { cover });
-      setNotice('Cover playlist diperbarui.');
       setError('');
     } catch {
       setError('Cover gagal diproses. Coba pilih gambar lain.');
@@ -112,11 +108,9 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
   const addTrack = (track: Track) => {
     if (!selected) return;
     if (selected.tracks.some((item) => item.id === track.id)) {
-      setNotice('Lagu itu sudah ada di playlist.');
       return;
     }
     addTrackToPlaylist(selected.id, track);
-    setNotice(`“${track.title}” ditambahkan.`);
   };
 
   const removeCurrentPlaylist = () => {
@@ -126,6 +120,7 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
   };
 
   const totalDuration = selected?.tracks.reduce((total, track) => total + track.durationMs, 0) ?? 0;
+  const coverImage = selected?.cover ?? selected?.tracks[0]?.artwork ?? null;
 
   if (!selected) {
     return (
@@ -157,7 +152,10 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
 
   return (
     <section className="playlist-view playlist-view--detail">
-      <header className="playlist-hero">
+      <header
+        className="playlist-hero"
+        style={{ '--playlist-cover-image': coverImage ? `url("${coverImage}")` : 'none' } as CSSProperties}
+      >
         <div className="playlist-hero__art-wrap">
           <Artwork className="playlist-hero__art" src={selected.cover ?? selected.tracks[0]?.artwork ?? null} seed={selected.id} alt={`Cover ${selected.name}`} />
           <button type="button" className="playlist-cover-edit" onClick={() => coverInput.current?.click()} aria-label="Ganti cover playlist" title="Ganti cover playlist">
@@ -207,7 +205,6 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
           </form>
           <p className="playlist-search-note">Kamu bisa mencari lagu apa pun yang tersedia di katalog Spotify. Hasilnya ditampilkan per pencarian.</p>
           {error ? <p className="playlist-message" role="alert">{error}</p> : null}
-          {notice ? <p className="playlist-message" role="status">{notice}</p> : null}
           {localMatches.length > 0 ? (
             <div className="playlist-search-results">
               <h3>Lagu lokal</h3>
@@ -215,7 +212,7 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
                 <div className="playlist-track-row" key={track.id}>
                   <Artwork className="playlist-track-row__art" src={track.artworkSmall ?? track.artwork} seed={track.id} alt={track.album} />
                   <span className="playlist-track-row__meta"><strong>{track.title}</strong><span>{track.artist} · Lagu lokal</span></span>
-                  <button type="button" className="link-btn" onClick={() => addTrack(track)} disabled={selected.tracks.some((item) => item.id === track.id)}><IconPlus size={15} /> Tambah</button>
+                  <button type="button" className="link-btn" onClick={() => addTrack(track)} disabled={selected.tracks.some((item) => item.id === track.id)}><IconPlus size={15} /> {selected.tracks.some((item) => item.id === track.id) ? 'Sudah ada' : 'Tambah'}</button>
                 </div>
               ))}
             </div>
@@ -227,7 +224,7 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
                 <div className="playlist-track-row" key={track.id}>
                   <Artwork className="playlist-track-row__art" src={track.artworkSmall ?? track.artwork} seed={track.id} alt={track.album} />
                   <span className="playlist-track-row__meta"><strong>{track.title}</strong><span>{track.artist} · {displayAlbum(track.album) || 'Single'}</span></span>
-                  <button type="button" className="link-btn" onClick={() => addTrack(track)} disabled={selected.tracks.some((item) => item.id === track.id)}><IconPlus size={15} /> Tambah</button>
+                  <button type="button" className="link-btn" onClick={() => addTrack(track)} disabled={selected.tracks.some((item) => item.id === track.id)}><IconPlus size={15} /> {selected.tracks.some((item) => item.id === track.id) ? 'Sudah ada' : 'Tambah'}</button>
                 </div>
               ))}
             </div>
@@ -248,13 +245,12 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, on
             </button>
             <span className="playlist-track-row__album" role="cell">{displayAlbum(track.album) || 'Single'}</span>
             <span className="playlist-track-row__duration" role="cell">{formatTime(track.durationMs)}</span>
-            <button type="button" className="playlist-track-row__remove" onClick={() => removeTrackFromPlaylist(selected.id, track.id)} aria-label={`Hapus ${track.title} dari playlist`} title="Hapus lagu"><IconClose size={16} /></button>
+            <button type="button" className="playlist-track-row__remove" onClick={() => removeTrackFromPlaylist(selected.id, track.id)} aria-label={`Hapus ${track.title} dari playlist`} title="Hapus lagu"><IconTrash size={16} /></button>
           </div>
         )) : (
           <div className="empty empty--tall"><span className="empty__title">Playlist ini masih kosong</span><span>Tekan Tambah lagu untuk mencari musik dari Spotify.</span></div>
         )}
       </div>
-      {notice && !adding ? <p className="playlist-message" role="status">{notice}</p> : null}
     </section>
   );
 }

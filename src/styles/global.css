@@ -1684,6 +1684,9 @@ a {
 .playlist-view--detail { padding-top: 0; }
 
 .playlist-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 208px minmax(0, 1fr);
   align-items: end;
@@ -1691,7 +1694,20 @@ a {
   min-height: 260px;
   margin: 0 -40px 24px;
   padding: 28px 40px 22px;
-  background: linear-gradient(155deg, #777252 0%, #39351f 56%, #17160e 100%);
+  background: linear-gradient(180deg, #282828 0%, #171717 72%, #121212 100%);
+}
+
+.playlist-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: -28px;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(14, 14, 14, 0.86)), var(--playlist-cover-image, none);
+  background-position: center;
+  background-size: cover;
+  content: '';
+  filter: blur(24px) saturate(1.15);
+  opacity: 0.86;
+  transform: scale(1.08);
 }
 
 .playlist-hero__art-wrap { position: relative; width: 208px; }
@@ -1775,12 +1791,12 @@ a {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #f1f1f1;
-  color: #111;
+  background: #1ed760;
+  color: #071b0d;
   transition: transform 150ms ease, background-color 150ms ease;
 }
 
-.playlist-play:hover:not(:disabled) { transform: scale(1.06); background: white; }
+.playlist-play:hover:not(:disabled) { transform: scale(1.06); background: #35e878; }
 .playlist-play:disabled { cursor: default; opacity: 0.45; }
 .playlist-hero .pill--outline { border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.24); color: white; }
 .playlist-delete { display: grid; place-items: center; width: 40px; height: 40px; color: rgba(255,255,255,.72); }
@@ -1831,9 +1847,7 @@ a {
 .playlist-track-row__meta span,
 .playlist-track-row__album,
 .playlist-track-row__duration { color: var(--text-secondary); font-size: 12px; }
-.playlist-track-row__remove { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; opacity: 0; }
-.playlist-track-table > .playlist-track-row:hover .playlist-track-row__remove,
-.playlist-track-row__remove:focus-visible { opacity: 1; }
+.playlist-track-row__remove { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--text-secondary); }
 .playlist-track-row__remove:hover { background: #252525; color: white; }
 
 .playlist-search-results .playlist-track-row { grid-template-columns: 42px minmax(0, 1fr) auto; min-height: 58px; padding: 7px 0; }
