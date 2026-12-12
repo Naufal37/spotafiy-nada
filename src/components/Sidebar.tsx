@@ -65,9 +65,10 @@ export function Sidebar({
             type="button"
             className="brand"
             onClick={() => changeView('listen')}
-            aria-label="nada. — beranda"
+            aria-label="Nada - beranda"
           >
-            nada<span className="brand__dot">.</span>
+            <img className="brand__mark" src="/nada-mark.svg" alt="" />
+            <span>Nada</span>
           </button>
         </div>
 

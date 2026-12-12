@@ -66,7 +66,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
         .finally(() => {
           if (alive) setLoading(false);
         });
-    }, 340);
+    }, 220);
 
     return () => {
       alive = false;

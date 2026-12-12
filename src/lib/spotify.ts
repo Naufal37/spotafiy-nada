@@ -106,17 +106,31 @@ export interface SearchResponse {
  * masih meminta 12/22/24 lagu.
  */
 const SEARCH_LIMIT = 10;
+const SEARCH_CACHE_TTL_MS = 60_000;
+const searchCache = new Map<string, { expiresAt: number; tracks: Track[] }>();
 
 export async function searchTracks(query: string, limit = SEARCH_LIMIT): Promise<Track[]> {
+  const normalizedQuery = query.trim().replace(/\s+/g, ' ');
+  const safeLimit = Math.max(1, Math.min(SEARCH_LIMIT, Math.floor(limit)));
+  const cacheKey = `${normalizedQuery.toLocaleLowerCase('id-ID')}|${safeLimit}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.tracks;
+
   const result = await api<SearchResponse>('search', {
-    q: query,
+    q: normalizedQuery,
     type: 'track',
-    limit: Math.max(1, Math.min(SEARCH_LIMIT, Math.floor(limit))),
+    limit: safeLimit,
     market: MARKET,
   });
-  return (result.tracks?.items ?? [])
+  const tracks = (result.tracks?.items ?? [])
     .filter((item): item is SpotifyTrack => Boolean(item && item.id))
     .map(toTrack);
+  searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, tracks });
+  if (searchCache.size > 100) {
+    const firstKey = searchCache.keys().next().value;
+    if (firstKey) searchCache.delete(firstKey);
+  }
+  return tracks;
 }
 
 export async function getTrack(id: string): Promise<Track> {
