@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Track } from '../types';
-import { IconClose, IconPlay } from './Icons';
+import { IconPlay } from './Icons';
 
 interface NowPlayingVideoProps {
   track: Track;
   isPlaying: boolean;
   positionMs: number;
   onToggle: () => void;
-  onClose: () => void;
 }
 
 /**
@@ -20,7 +19,6 @@ export function NowPlayingVideo({
   isPlaying,
   positionMs,
   onToggle,
-  onClose,
 }: NowPlayingVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const positionRef = useRef(positionMs);
@@ -139,24 +137,6 @@ export function NowPlayingVideo({
         ) : null}
       </div>
 
-      <div className="now-video__bar">
-        <span className="now-video__label">
-          MV · {track.title}
-          <span className="now-video__hint"> · ikut lagu</span>
-        </span>
-        <a className="now-video__link" href={src} target="_blank" rel="noreferrer">
-          Buka
-        </a>
-        <button
-          type="button"
-          className="icon-btn icon-btn--sm"
-          onClick={onClose}
-          aria-label="Tutup MV"
-          title="Tutup MV"
-        >
-          <IconClose size={15} />
-        </button>
-      </div>
     </div>
   );
 }

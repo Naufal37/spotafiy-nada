@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Track, ViewId } from './types';
 import { useAuth } from './lib/auth-context';
 import { useLibrary } from './lib/library';
@@ -35,6 +35,9 @@ export function AppShell() {
   const [videoTrackId, setVideoTrackId] = useState<string | null>(null);
   const [searchPageQuery, setSearchPageQuery] = useState<string | null>(null);
   const [detailTrack, setDetailTrack] = useState<Track | null>(null);
+  const [drawerWidth, setDrawerWidth] = useState(380);
+  const [resizingDrawer, setResizingDrawer] = useState(false);
+  const resizeOrigin = useRef({ x: 0, width: 380 });
 
   const [localTracks, setLocalTracks] = useState<Track[]>([]);
   const [discovery, setDiscovery] = useState<Track[]>([]);
@@ -42,6 +45,20 @@ export function AppShell() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   const current = player.current;
+  useEffect(() => {
+    if (!resizingDrawer) return;
+    const onMove = (event: PointerEvent) => {
+      const delta = resizeOrigin.current.x - event.clientX;
+      setDrawerWidth(Math.max(300, Math.min(620, resizeOrigin.current.width + delta)));
+    };
+    const onUp = () => setResizingDrawer(false);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [resizingDrawer]);
   const videoTrack =
     videoTrackId && current?.id === videoTrackId && current.mvUrl ? current : null;
 
@@ -133,6 +150,10 @@ export function AppShell() {
 
   const handleWatch = (track: Track) => {
     if (!track.mvUrl) return;
+    if (videoTrackId === track.id && current?.id === track.id) {
+      setVideoTrackId(null);
+      return;
+    }
 
     // Satu sumber suara: lagu. Kalau MV dibuka dari lagu lain, lagunya ikut
     // dipilih dan diputar; video mengikuti posisi lagu tanpa suara sendiri.
@@ -212,7 +233,10 @@ export function AppShell() {
   const vibe = current ? vibeFor(current) : null;
 
   return (
-    <div className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}`}>
+    <div
+      className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}${resizingDrawer ? ' is-resizing-drawer' : ''}`}
+      style={{ '--drawer-width': `${drawerWidth}px` } as CSSProperties}
+    >
       <Sidebar
         view={view}
         onViewChange={changeView}
@@ -382,6 +406,26 @@ export function AppShell() {
 
       {drawerOpen && current ? (
         <aside className="now-playing-drawer" aria-label="Detail lagu">
+          <div
+            className="drawer__resize-handle"
+            role="separator"
+            aria-label="Ubah lebar panel lagu"
+            aria-orientation="vertical"
+            aria-valuemin={300}
+            aria-valuemax={620}
+            aria-valuenow={drawerWidth}
+            tabIndex={0}
+            onPointerDown={(event) => {
+              if (window.innerWidth <= 1080) return;
+              event.preventDefault();
+              resizeOrigin.current = { x: event.clientX, width: drawerWidth };
+              setResizingDrawer(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft') setDrawerWidth((width) => Math.min(620, width + 20));
+              if (event.key === 'ArrowRight') setDrawerWidth((width) => Math.max(300, width - 20));
+            }}
+          />
           <div className="drawer__head">
             <div>
               <span className="eyebrow">Sedang diputar</span>
@@ -391,15 +435,6 @@ export function AppShell() {
               ) : null}
             </div>
             <div className="drawer__actions">
-              {current?.mvUrl && !videoTrack ? (
-                <button
-                  type="button"
-                  className="pill pill--outline drawer__mv-btn"
-                  onClick={() => handleWatch(current)}
-                >
-                  Tonton MV
-                </button>
-              ) : null}
               <button
                 type="button"
                 className="ctrl-btn"
@@ -411,30 +446,31 @@ export function AppShell() {
             </div>
           </div>
 
-          {vibe ? <VibeMetrics vibe={vibe} /> : null}
+          <div className="drawer__body">
+            {vibe ? <VibeMetrics vibe={vibe} /> : null}
 
-          {videoTrack ? (
-            <NowPlayingVideo
-              key={videoTrack.id}
-              track={videoTrack}
-              isPlaying={player.isPlaying}
+            {videoTrack ? (
+              <NowPlayingVideo
+                key={videoTrack.id}
+                track={videoTrack}
+                isPlaying={player.isPlaying}
+                positionMs={player.positionMs}
+                onToggle={player.toggle}
+              />
+            ) : null}
+
+            <SidePanel
+              track={current}
+              queue={player.queue}
+              index={player.index}
               positionMs={player.positionMs}
-              onToggle={player.toggle}
-              onClose={() => setVideoTrackId(null)}
+              activeTab={sideTab}
+              onTabChange={setSideTab}
+              onPlayAt={player.playAt}
+              onRemoveFromQueue={player.removeFromQueue}
+              onWatchVideo={handleWatch}
             />
-          ) : null}
-
-          <SidePanel
-            track={current}
-            queue={player.queue}
-            index={player.index}
-            positionMs={player.positionMs}
-            activeTab={sideTab}
-            onTabChange={setSideTab}
-            onPlayAt={player.playAt}
-            onRemoveFromQueue={player.removeFromQueue}
-            onWatchVideo={handleWatch}
-          />
+          </div>
         </aside>
       ) : null}
 

@@ -38,7 +38,7 @@ export function HomeView({
 
   return (
     <div className="home-view">
-      <section className="hero" aria-label="Pilihan untukmu">
+      <section className={`hero${heroTrack ? ' has-art' : ''}`} aria-label="Pilihan untukmu">
         <div className="hero__glow" aria-hidden="true" />
         <div className="hero__content">
           <span className="eyebrow">Pilihan untukmu</span>

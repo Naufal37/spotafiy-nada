@@ -193,18 +193,6 @@ export function PlayerBar({
         >
           <IconShare size={16} />
         </button>
-        {hasVideo ? (
-          <button
-            type="button"
-            className="mv-chip"
-            onClick={onWatchVideo}
-            disabled={disabled}
-            aria-label="Tonton MV"
-            title="Tonton MV"
-          >
-            MV
-          </button>
-        ) : null}
         <button
           type="button"
           className="ctrl-btn"
@@ -232,6 +220,18 @@ export function PlayerBar({
         >
           <IconInfo size={18} />
         </button>
+        {hasVideo ? (
+          <button
+            type="button"
+            className="ctrl-btn mv-chip"
+            onClick={onWatchVideo}
+            disabled={disabled}
+            aria-label="Tonton MV"
+            title="Tonton MV"
+          >
+            MV
+          </button>
+        ) : null}
 
         <div className="volume">
           <button

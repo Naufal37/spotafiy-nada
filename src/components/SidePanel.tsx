@@ -127,7 +127,7 @@ export function SidePanel({
       <div className="tab-panel">
         {activeTab === 'lyrics' ? (
           <div
-            className="scroll"
+            className="scroll scroll--lyrics"
             role="tabpanel"
             id="panel-lyrics"
             aria-labelledby="tab-lyrics"
