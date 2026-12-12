@@ -1,7 +1,6 @@
 import type { ViewId } from '../types';
 import type { SpotifyMe } from '../lib/auth';
 import {
-  IconClose,
   IconHeart,
   IconListen,
   IconPlaylist,
@@ -69,14 +68,6 @@ export function Sidebar({
             aria-label="nada. — beranda"
           >
             nada<span className="brand__dot">.</span>
-          </button>
-          <button
-            type="button"
-            className="icon-btn sidebar__close"
-            onClick={onCloseMobile}
-            aria-label="Tutup navigasi"
-          >
-            <IconClose size={18} />
           </button>
         </div>
 
@@ -181,14 +172,6 @@ export function Sidebar({
               )}
               <span className="account-btn__body">
                 <strong>{me.display_name ?? 'Akun Spotify'}</strong>
-                <small>
-                  {me.product === 'premium'
-                    ? 'Premium'
-                    : me.product
-                      ? `Akun: ${me.product}`
-                      : 'Spotify tersambung · status paket tidak tersedia'}{' '}
-                  · keluar
-                </small>
               </span>
             </button>
           ) : (
@@ -210,8 +193,6 @@ export function Sidebar({
               </span>
             </button>
           )}
-
-          <p className="sidebar__note">Katalog Spotify · lirik LRCLIB</p>
         </div>
       </aside>
     </>

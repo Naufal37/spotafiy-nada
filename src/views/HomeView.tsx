@@ -16,6 +16,7 @@ interface HomeViewProps {
   onPlayFeatured: () => void;
   onOpenSearch: () => void;
   onRetry: () => void;
+  onOpenTrack: (track: Track) => void;
 }
 
 export function HomeView({
@@ -31,6 +32,7 @@ export function HomeView({
   onPlayFeatured,
   onOpenSearch,
   onRetry,
+  onOpenTrack,
 }: HomeViewProps) {
   const heroTrack = discovery[0] ?? current ?? localTracks[0] ?? null;
 
@@ -44,7 +46,7 @@ export function HomeView({
           <p className="hero__meta">
             {heroTrack
               ? `${heroTrack.artist} · ${heroTrack.album}`
-              : 'Katalog Spotify untuk menemani malammu. Mulai dari satu lagu.'}
+              : 'Temukan lagu untuk menemani harimu.'}
           </p>
           <div className="hero__actions">
             <button
@@ -80,7 +82,7 @@ export function HomeView({
               <p className="section-sub">Lagu pilihan dari koleksimu. Pakai headphone untuk hasil terbaik.</p>
             </div>
           </div>
-          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} />
+          <TrackGrid tracks={localTracks} onPlay={onPlayLocal} onOpenTrack={onOpenTrack} />
         </section>
       ) : null}
 
@@ -113,7 +115,7 @@ export function HomeView({
             ))}
           </div>
         ) : discovery.length > 0 ? (
-          <TrackGrid tracks={discovery} onPlay={onPlayDiscovery} />
+          <TrackGrid tracks={discovery} onPlay={onPlayDiscovery} onOpenTrack={onOpenTrack} />
         ) : (
           <div className="empty">
             <span className="empty__title">Belum ada lagu</span>
@@ -130,7 +132,7 @@ export function HomeView({
               <p className="section-sub">Lagu yang terakhir kamu putar di browser ini.</p>
             </div>
           </div>
-          <TrackGrid tracks={recent.slice(0, 8)} onPlay={onPlayRecent} />
+          <TrackGrid tracks={recent.slice(0, 8)} onPlay={onPlayRecent} onOpenTrack={onOpenTrack} />
         </section>
       ) : null}
     </div>

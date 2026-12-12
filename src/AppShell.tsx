@@ -16,6 +16,8 @@ import { NowPlayingVideo } from './components/NowPlayingVideo';
 import { IconClose, IconMenu, IconSearch, IconSpotify } from './components/Icons';
 import { HomeView } from './views/HomeView';
 import { LibraryView } from './views/LibraryView';
+import { SearchResultsView } from './views/SearchResultsView';
+import { TrackDetailOverlay } from './components/TrackDetailOverlay';
 
 export function AppShell() {
   const auth = useAuth();
@@ -29,9 +31,10 @@ export function AppShell() {
   const [sideTab, setSideTab] = useState<SideTab>('lyrics');
   const [toast, setToast] = useState<string | null>(null);
   const [setupDismissed, setSetupDismissed] = useState(false);
-  const [loginHintDismissed, setLoginHintDismissed] = useState(false);
   const [sdkHintDismissed, setSdkHintDismissed] = useState(false);
   const [videoTrackId, setVideoTrackId] = useState<string | null>(null);
+  const [searchPageQuery, setSearchPageQuery] = useState<string | null>(null);
+  const [detailTrack, setDetailTrack] = useState<Track | null>(null);
 
   const [localTracks, setLocalTracks] = useState<Track[]>([]);
   const [discovery, setDiscovery] = useState<Track[]>([]);
@@ -119,6 +122,7 @@ export function AppShell() {
 
   const changeView = (next: ViewId) => {
     setView(next);
+    if (next === 'listen') setSearchPageQuery(null);
     setMobileNavOpen(false);
   };
 
@@ -169,6 +173,18 @@ export function AppShell() {
     notify(added ? 'Lagu ditambahkan ke antrean.' : 'Lagu ini sudah ada di antrean.');
   };
 
+  const handleToggleTrackFavorite = (track: Track) => {
+    const wasFavorite = library.isFavorite(track.id);
+    library.toggleFavorite(track);
+    notify(wasFavorite ? 'Dihapus dari favorit.' : 'Disimpan ke favorit.');
+  };
+
+  const handleSearchSubmit = (query: string) => {
+    setSearchPageQuery(query);
+    setView('listen');
+    setSearchOpen(false);
+  };
+
   const handleToggleFavorite = () => {
     if (!current) return;
     const wasFavorite = library.isFavorite(current.id);
@@ -196,7 +212,7 @@ export function AppShell() {
   const vibe = current ? vibeFor(current) : null;
 
   return (
-    <div className={`app-shell${drawerOpen ? ' has-drawer' : ''}`}>
+    <div className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}`}>
       <Sidebar
         view={view}
         onViewChange={changeView}
@@ -289,27 +305,6 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {auth.spotifyConfigured && (!auth.loggedIn || !auth.premium) && !loginHintDismissed ? (
-            <div className="banner" role="status">
-              <div>
-                <strong>{auth.loggedIn && !auth.me?.product ? 'Spotify tersambung.' : 'Mode preview.'}</strong>{' '}
-                {auth.me
-                  ? auth.me.product === 'free' || auth.me.product === 'open'
-                    ? 'Akun Spotify ini terdeteksi sebagai Free. Premium diperlukan untuk memutar lagu utuh.'
-                    : 'Akun Spotify sudah tersambung. Spotify tidak mengirim status paket untuk aplikasi Development Mode; tekan putar dan Spotify akan memeriksa akses Premium.'
-                  : 'Login dengan akun Spotify Premium untuk memutar lagu utuh. Spotify sudah tidak menyediakan preview untuk sebagian besar lagu - lagu import di bagian atas tetap bisa diputar penuh dengan efeknya.'}
-              </div>
-              <button
-                type="button"
-                className="banner__close"
-                onClick={() => setLoginHintDismissed(true)}
-                aria-label="Tutup pemberitahuan"
-              >
-                <IconClose size={14} />
-              </button>
-            </div>
-          ) : null}
-
           {auth.loggedIn &&
           !sdkHintDismissed &&
           (player.sdkStatus === 'no-premium' || player.sdkStatus === 'error') ? (
@@ -331,7 +326,7 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {view === 'listen' ? (
+          {view === 'listen' && !searchPageQuery ? (
             <HomeView
               localTracks={localTracks}
               onPlayLocal={(index) => player.playQueue(localTracks, index)}
@@ -348,6 +343,7 @@ export function AppShell() {
                 else if (current) player.toggle();
               }}
               onOpenSearch={() => setSearchOpen(true)}
+              onOpenTrack={setDetailTrack}
               onRetry={() => {
                 setDiscoveryLoading(true);
                 setDiscoveryError(null);
@@ -371,12 +367,20 @@ export function AppShell() {
               queue={player.queue}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
               onOpenSearch={() => setSearchOpen(true)}
+              onOpenTrack={setDetailTrack}
+            />
+          ) : null}
+          {view === 'listen' && searchPageQuery ? (
+            <SearchResultsView
+              query={searchPageQuery}
+              onPlay={(tracks, index) => player.playQueue(tracks, index)}
+              onOpenTrack={setDetailTrack}
             />
           ) : null}
         </main>
       </div>
 
-      {drawerOpen ? (
+      {drawerOpen && current ? (
         <aside className="now-playing-drawer" aria-label="Detail lagu">
           <div className="drawer__head">
             <div>
@@ -434,7 +438,7 @@ export function AppShell() {
         </aside>
       ) : null}
 
-      <PlayerBar
+      {current ? <PlayerBar
         track={current}
         isPlaying={player.isPlaying}
         positionMs={player.positionMs}
@@ -442,14 +446,12 @@ export function AppShell() {
         volume={player.volume}
         engine={player.engine}
         sdkStatus={player.sdkStatus}
-        spatial={player.spatial}
         favorite={current ? library.isFavorite(current.id) : false}
         onToggle={player.toggle}
         onPrevious={player.previous}
         onNext={player.next}
         onSeek={player.seek}
         onVolume={player.setVolume}
-        onToggleSpatial={player.toggleSpatial}
         onToggleFavorite={handleToggleFavorite}
         onShare={() => void handleShare()}
         onAddToQueue={handleQueueCurrent}
@@ -458,11 +460,12 @@ export function AppShell() {
         onWatchVideo={() => {
           if (current) handleWatch(current);
         }}
-      />
+      /> : null}
 
       <SearchOverlay
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
+        onSubmit={handleSearchSubmit}
         onPlay={(_track, results, index) => {
           player.playQueue(results, index);
           setSearchOpen(false);
@@ -472,6 +475,23 @@ export function AppShell() {
           notify(added ? 'Lagu ditambahkan ke antrean.' : 'Lagu ini sudah ada di antrean.');
         }}
       />
+
+      {detailTrack ? (
+        <TrackDetailOverlay
+          track={detailTrack}
+          favorite={library.isFavorite(detailTrack.id)}
+          onClose={() => setDetailTrack(null)}
+          onPlay={(track) => {
+            player.playQueue([track], 0);
+            setDetailTrack(null);
+          }}
+          onQueue={(track) => {
+            const added = player.addToQueue(track);
+            notify(added ? 'Lagu ditambahkan ke antrean.' : 'Lagu ini sudah ada di antrean.');
+          }}
+          onToggleFavorite={handleToggleTrackFavorite}
+        />
+      ) : null}
 
       {toast ? (
         <div className="toast" role="status">

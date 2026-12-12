@@ -9,9 +9,10 @@ interface LibraryViewProps {
   queue: Track[];
   onPlay: (tracks: Track[], index: number) => void;
   onOpenSearch: () => void;
+  onOpenTrack: (track: Track) => void;
 }
 
-export function LibraryView({ queue, onPlay, onOpenSearch }: LibraryViewProps) {
+export function LibraryView({ queue, onPlay, onOpenSearch, onOpenTrack }: LibraryViewProps) {
   const { favorites, recent, playlists, createPlaylist, deletePlaylist } = useLibrary();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
@@ -46,7 +47,7 @@ export function LibraryView({ queue, onPlay, onOpenSearch }: LibraryViewProps) {
         </div>
 
         {favorites.length > 0 ? (
-          <TrackGrid tracks={favorites} onPlay={(index) => onPlay(favorites, index)} />
+          <TrackGrid tracks={favorites} onPlay={(index) => onPlay(favorites, index)} onOpenTrack={onOpenTrack} />
         ) : (
           <div className="empty empty--tall">
             <span className="empty__icon" aria-hidden="true">♡</span>

@@ -27,14 +27,12 @@ interface PlayerBarProps {
   volume: number;
   engine: Engine;
   sdkStatus: SdkStatus;
-  spatial: boolean;
   favorite: boolean;
   onToggle: () => void;
   onPrevious: () => void;
   onNext: () => void;
   onSeek: (ms: number) => void;
   onVolume: (value: number) => void;
-  onToggleSpatial: () => void;
   onToggleFavorite: () => void;
   onShare: () => void;
   onAddToQueue: () => void;
@@ -56,14 +54,12 @@ export function PlayerBar({
   volume,
   engine,
   sdkStatus,
-  spatial,
   favorite,
   onToggle,
   onPrevious,
   onNext,
   onSeek,
   onVolume,
-  onToggleSpatial,
   onToggleFavorite,
   onShare,
   onAddToQueue,
@@ -74,9 +70,6 @@ export function PlayerBar({
   const duration = durationMs || track?.durationMs || 0;
   const progress = duration > 0 ? Math.min(1, positionMs / duration) : 0;
   const disabled = !track;
-  const hasStems = Boolean(track?.stems);
-  const hasBakedEffects = Boolean(track?.preserveEffects);
-  const modeLabel = hasBakedEffects ? '10D' : hasStems ? 'Split' : '10D';
   const spotifyTrack = Boolean(track?.uri);
   const sdkHint =
     sdkStatus === 'loading'
@@ -96,13 +89,9 @@ export function PlayerBar({
           ? 'Spotify Premium'
           : 'Menyiapkan pemutar…'
         : engine === 'stems'
-          ? spatial
-            ? 'Vokal ↔ Instrumen'
-            : 'Stem (split mati)'
+          ? 'Vokal & instrumen'
           : engine === 'local'
-            ? spatial
-              ? '10D · Audio lokal'
-              : 'Audio lokal'
+            ? 'Audio lokal'
             : engine === 'preview'
               ? 'Preview 30 detik'
               : sdkHint ?? 'Pemutar siap';
@@ -266,25 +255,6 @@ export function PlayerBar({
           />
         </div>
 
-        <button
-          type="button"
-          className={`spatial-toggle${spatial ? ' is-active' : ''}`}
-          onClick={onToggleSpatial}
-          disabled={hasBakedEffects || (!track?.streamUrl && !hasStems)}
-          aria-pressed={spatial}
-          aria-label={spatial ? `Matikan efek ${modeLabel}` : `Nyalakan efek ${modeLabel}`}
-          title={
-            hasBakedEffects
-              ? 'Efek 10D sudah ada di file — diputar apa adanya'
-              : hasStems
-                ? 'Vokal kiri, instrumen kanan — bergantian tiap 10 detik'
-                : track?.streamUrl
-                  ? 'Efek 10D binaural: orbit ~8 detik, bass tetap tengah'
-                  : 'Efek 10D tersedia untuk audio lokal'
-          }
-        >
-          {modeLabel}
-        </button>
       </div>
     </footer>
   );

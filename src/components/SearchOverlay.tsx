@@ -9,9 +9,10 @@ interface SearchOverlayProps {
   onClose: () => void;
   onPlay: (track: Track, results: Track[], index: number) => void;
   onQueue: (track: Track) => void;
+  onSubmit: (query: string) => void;
 }
 
-export function SearchOverlay({ open, onClose, onPlay, onQueue }: SearchOverlayProps) {
+export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: SearchOverlayProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Track[]>([]);
   const [loading, setLoading] = useState(false);
@@ -111,8 +112,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue }: SearchOverlayP
                 event.preventDefault();
                 setCursor((previous) => Math.max(0, previous - 1));
               } else if (event.key === 'Enter') {
-                const track = results[cursor];
-                if (track) onPlay(track, results, cursor);
+                if (query.trim()) onSubmit(query.trim());
               }
             }}
             aria-label="Kata kunci pencarian"
