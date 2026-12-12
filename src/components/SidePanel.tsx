@@ -297,10 +297,12 @@ function CreditsPanel({
             {loading && !artist ? <span className="sk" style={{ width: 120, display: 'block' }} /> : track.artist}
           </span>
         </div>
-        <div className="credits__row">
-          <span className="credits__key">Album</span>
-          <span className="credits__value">{displayAlbum(track.album)}</span>
-        </div>
+        {displayAlbum(track.album) ? (
+          <div className="credits__row">
+            <span className="credits__key">Album</span>
+            <span className="credits__value">{displayAlbum(track.album)}</span>
+          </div>
+        ) : null}
         <div className="credits__row">
           <span className="credits__key">Audio</span>
           <span className="credits__value">

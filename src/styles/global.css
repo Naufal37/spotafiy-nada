@@ -485,7 +485,8 @@ a {
 }
 
 .topbar__menu {
-  display: none;
+  display: grid;
+  flex: none;
 }
 
 .search-pill {
@@ -2266,6 +2267,28 @@ a {
   .player-bar__right > .ctrl-btn:nth-child(5),
   .player-bar__right > .volume {
     display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell.is-sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell.is-sidebar-collapsed.has-drawer {
+    grid-template-columns: minmax(0, 1fr) var(--drawer-width);
+  }
+
+  .app-shell.is-sidebar-collapsed .sidebar {
+    display: none;
+  }
+
+  .app-shell.is-sidebar-collapsed .main-area {
+    grid-column: 1;
+  }
+
+  .app-shell.is-sidebar-collapsed.has-drawer .now-playing-drawer {
+    grid-column: 2;
   }
 }
 

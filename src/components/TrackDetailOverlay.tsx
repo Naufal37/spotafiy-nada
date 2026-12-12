@@ -52,10 +52,12 @@ export function TrackDetailOverlay({
           <h2 className="track-detail__title">{track.title}</h2>
           <p className="track-detail__artist">{track.artist}</p>
           <dl className="track-detail__facts">
-            <div>
-              <dt>Album</dt>
-              <dd>{displayAlbum(track.album)}</dd>
-            </div>
+            {displayAlbum(track.album) ? (
+              <div>
+                <dt>Album</dt>
+                <dd>{displayAlbum(track.album)}</dd>
+              </div>
+            ) : null}
             {track.releaseYear ? (
               <div>
                 <dt>Tahun</dt>

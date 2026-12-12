@@ -7,7 +7,7 @@ export function formatTime(ms: number): string {
 }
 
 export function displayAlbum(album: string): string {
-  return /10d\s+use\s+headphones/i.test(album) ? 'Single' : album;
+  return /10d\s+use\s+headphones/i.test(album) || /^single$/i.test(album.trim()) ? '' : album;
 }
 
 export function clamp01(value: number): number {

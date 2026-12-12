@@ -27,6 +27,7 @@ export function AppShell() {
   const [view, setView] = useState<ViewId>('listen');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('lyrics');
   const [toast, setToast] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export function AppShell() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   const current = player.current;
+  const isMobileViewport = window.matchMedia('(max-width: 1023px)').matches;
   useEffect(() => {
     if (!resizingDrawer) return;
     const onMove = (event: PointerEvent) => {
@@ -233,7 +235,7 @@ export function AppShell() {
 
   return (
     <div
-      className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}${resizingDrawer ? ' is-resizing-drawer' : ''}`}
+      className={`app-shell${drawerOpen ? ' has-drawer' : ''}${current ? ' has-player' : ''}${resizingDrawer ? ' is-resizing-drawer' : ''}${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}`}
       style={{ '--drawer-width': `${drawerWidth}px` } as CSSProperties}
     >
       <Sidebar
@@ -257,8 +259,16 @@ export function AppShell() {
           <button
             type="button"
             className="icon-btn topbar__menu"
-            onClick={() => setMobileNavOpen(true)}
-            aria-label="Buka navigasi"
+            onClick={() => {
+              if (window.matchMedia('(max-width: 1023px)').matches) {
+                setMobileNavOpen((open) => !open);
+              } else {
+                setSidebarCollapsed((collapsed) => !collapsed);
+              }
+            }}
+            aria-expanded={isMobileViewport ? mobileNavOpen : !sidebarCollapsed}
+            aria-label={(isMobileViewport ? mobileNavOpen : !sidebarCollapsed) ? 'Tutup navigasi' : 'Buka navigasi'}
+            title={(isMobileViewport ? mobileNavOpen : !sidebarCollapsed) ? 'Tutup navigasi' : 'Buka navigasi'}
           >
             <IconMenu size={20} />
           </button>
@@ -438,7 +448,9 @@ export function AppShell() {
                 <span className="eyebrow">Sedang diputar</span>
                 <h2 className="drawer__title">{current.title}</h2>
                 <p className="drawer__artist">{current.artist}</p>
-                <p className="drawer__album">{displayAlbum(current.album)}</p>
+                {displayAlbum(current.album) ? (
+                  <p className="drawer__album">{displayAlbum(current.album)}</p>
+                ) : null}
               </div>
             </div>
             <div className="drawer__actions">

@@ -113,9 +113,9 @@ export function Sidebar({
           </button>
         </nav>
 
-        <section className="sidebar__library" aria-label="Koleksi kamu">
+        <section className="sidebar__library" aria-label="Koleksi Nada">
           <div className="sidebar__section-head">
-            <span>Koleksi kamu</span>
+            <span>Pustaka</span>
             <button
               type="button"
               className="icon-btn icon-btn--sm"
@@ -136,7 +136,7 @@ export function Sidebar({
               <IconHeart size={18} filled={favoritesCount > 0} />
             </span>
             <span className="library-tile__body">
-              <strong>Lagu yang disukai</strong>
+              <strong>Lagu disukai</strong>
               <small>Playlist · {favoritesCount} lagu</small>
             </span>
           </button>
