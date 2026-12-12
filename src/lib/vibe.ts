@@ -45,12 +45,12 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function vibeLabel(energy: number, warmth: number): string {
-  if (energy > 0.68 && warmth > 0.55) return 'Energised';
-  if (energy > 0.66) return 'Driving';
-  if (energy < 0.34 && warmth < 0.42) return 'Melancholic';
-  if (energy < 0.4) return 'Dreamy';
-  if (warmth > 0.66) return 'Warm';
-  return 'Steady';
+  if (energy > 0.68 && warmth > 0.55) return 'Bersemangat';
+  if (energy > 0.66) return 'Mengalir';
+  if (energy < 0.34 && warmth < 0.42) return 'Sendu';
+  if (energy < 0.4) return 'Lembut';
+  if (warmth > 0.66) return 'Hangat';
+  return 'Tenang';
 }
 
 /** Warna gradien placeholder kalau artwork belum termuat. */

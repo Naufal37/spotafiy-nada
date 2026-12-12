@@ -27,7 +27,7 @@ export function LibraryView({ queue, onPlay, onOpenSearch }: LibraryViewProps) {
     <div className="view">
       <div className="section-head">
         <div>
-          <h2 className="section-title">Library</h2>
+          <h2 className="section-title">Koleksi</h2>
           <p className="section-sub">Semua yang kamu simpan, tersimpan di browser ini.</p>
         </div>
         <button type="button" className="link-btn" onClick={onOpenSearch}>

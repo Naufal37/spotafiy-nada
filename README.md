@@ -1,15 +1,14 @@
 # nada.
 
-Pemutar musik dengan antarmuka gelap ala **Spotify Web Player**: sidebar
-navigasi, bilah pemutar bawah, panel lirik/antrean, pencarian, Home, dan
-Playlists. Katalog lagu diambil dari **Spotify Web API**, lirik dari **LRCLIB**,
+Pemutar musik dengan antarmuka gelap minimal terinspirasi **YouTube Music**:
+sidebar navigasi, bilah pemutar bawah, panel lirik/antrean, pencarian, Beranda,
+dan Koleksi. Katalog lagu diambil dari **Spotify Web API**, lirik dari **LRCLIB**,
 dan data pribadi (favorit, playlist, riwayat, volume) disimpan di `localStorage`
 browser. Koleksi 10D lokal bisa diambil dari manifest atau (opsional) dari
 Supabase untuk cover audio + MV/dance.
 
-Desain mengikuti spesifikasi Spotify (`design.md`): kanvas `#121212`,
-color-blocking tanpa shadow, tombol pill, tipografi dan skala spacing yang
-konsisten.
+Desain mengikuti token di `design.md`: kanvas `#030303`, aksen netral,
+color-blocking tanpa shadow, dan tipografi Roboto.
 
 ## Stack
 
@@ -116,7 +115,7 @@ src/
   components/   sidebar, player bar, side panel, search, cards, icons
   lib/          auth PKCE, player, library, storage, lyrics, vibe, spotify, supabase
   views/        Home, Library (Playlists)
-  styles/       token & seluruh styling Spotify-inspired
+  styles/       token & seluruh styling YouTube Music-inspired
 ```
 
 Data lama (MP3/cover versi sebelumnya) dipindahkan ke

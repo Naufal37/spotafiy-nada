@@ -98,7 +98,7 @@ export function SidePanel({
           aria-controls="panel-lyrics"
           onClick={() => onTabChange('lyrics')}
         >
-          Lyrics
+          Lirik
         </button>
         <button
           type="button"
@@ -109,7 +109,7 @@ export function SidePanel({
           aria-controls="panel-queue"
           onClick={() => onTabChange('queue')}
         >
-          Up next
+          Berikutnya
         </button>
         <button
           type="button"
@@ -120,7 +120,7 @@ export function SidePanel({
           aria-controls="panel-credits"
           onClick={() => onTabChange('credits')}
         >
-          Credits
+          Info lagu
         </button>
       </div>
 

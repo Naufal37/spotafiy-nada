@@ -26,8 +26,8 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof IconListen }[] = [
-  { id: 'listen', label: 'Home', icon: IconListen },
-  { id: 'library', label: 'Playlists', icon: IconPlaylist },
+  { id: 'listen', label: 'Beranda', icon: IconListen },
+  { id: 'library', label: 'Koleksi', icon: IconPlaylist },
 ];
 
 export function Sidebar({
@@ -68,9 +68,6 @@ export function Sidebar({
             onClick={() => changeView('listen')}
             aria-label="nada. — beranda"
           >
-            <span className="brand__mark" aria-hidden="true">
-              <IconSpotify size={20} />
-            </span>
             nada<span className="brand__dot">.</span>
           </button>
           <button
@@ -105,13 +102,13 @@ export function Sidebar({
           })}
           <button type="button" className="nav-item" onClick={onOpenSearch}>
             <IconSearch size={22} />
-            <span>Search</span>
+            <span>Cari</span>
           </button>
         </nav>
 
-        <section className="sidebar__library" aria-label="Library kamu">
+        <section className="sidebar__library" aria-label="Koleksi kamu">
           <div className="sidebar__section-head">
-            <span>Your Library</span>
+            <span>Koleksi kamu</span>
             <button
               type="button"
               className="icon-btn icon-btn--sm"
@@ -132,7 +129,7 @@ export function Sidebar({
               <IconHeart size={18} filled={favoritesCount > 0} />
             </span>
             <span className="library-tile__body">
-              <strong>Liked Songs</strong>
+              <strong>Lagu yang disukai</strong>
               <small>Playlist · {favoritesCount} lagu</small>
             </span>
           </button>
@@ -146,7 +143,7 @@ export function Sidebar({
               <IconListen size={18} />
             </span>
             <span className="library-tile__body">
-              <strong>Recently played</strong>
+              <strong>Baru diputar</strong>
               <small>{recentCount} lagu</small>
             </span>
           </button>

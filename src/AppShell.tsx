@@ -342,6 +342,11 @@ export function AppShell() {
               current={current}
               onPlayDiscovery={(index) => player.playQueue(discovery, index)}
               onPlayRecent={(index) => player.playQueue(library.recent, index)}
+              onPlayFeatured={() => {
+                if (discovery.length > 0) player.playQueue(discovery, 0);
+                else if (localTracks.length > 0) player.playQueue(localTracks, 0);
+                else if (current) player.toggle();
+              }}
               onOpenSearch={() => setSearchOpen(true)}
               onRetry={() => {
                 setDiscoveryLoading(true);

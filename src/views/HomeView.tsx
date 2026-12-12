@@ -13,6 +13,7 @@ interface HomeViewProps {
   current: Track | null;
   onPlayDiscovery: (index: number) => void;
   onPlayRecent: (index: number) => void;
+  onPlayFeatured: () => void;
   onOpenSearch: () => void;
   onRetry: () => void;
 }
@@ -27,17 +28,18 @@ export function HomeView({
   current,
   onPlayDiscovery,
   onPlayRecent,
+  onPlayFeatured,
   onOpenSearch,
   onRetry,
 }: HomeViewProps) {
-  const heroTrack = current ?? localTracks[0] ?? discovery[0] ?? null;
+  const heroTrack = discovery[0] ?? current ?? localTracks[0] ?? null;
 
   return (
     <div className="home-view">
-      <section className="hero" aria-label="Pilihan malam ini">
+      <section className="hero" aria-label="Pilihan untukmu">
         <div className="hero__glow" aria-hidden="true" />
         <div className="hero__content">
-          <span className="eyebrow">Dibuat untukmu</span>
+          <span className="eyebrow">Pilihan untukmu</span>
           <h1 className="hero__title">{heroTrack?.title ?? 'Selamat malam.'}</h1>
           <p className="hero__meta">
             {heroTrack
@@ -48,8 +50,8 @@ export function HomeView({
             <button
               type="button"
               className="pill pill--primary"
-              onClick={() => onPlayDiscovery(0)}
-              disabled={discovery.length === 0}
+              onClick={onPlayFeatured}
+              disabled={!heroTrack}
             >
               <IconPlay size={17} />
               Putar pilihan
@@ -74,7 +76,7 @@ export function HomeView({
         <section className="content-section" aria-labelledby="local-title">
           <div className="section-head">
             <div>
-              <h2 className="section-title" id="local-title">Koleksi</h2>
+              <h2 className="section-title" id="local-title">Koleksi Nada</h2>
               <p className="section-sub">Lagu pilihan dari koleksimu. Pakai headphone untuk hasil terbaik.</p>
             </div>
           </div>
@@ -85,7 +87,7 @@ export function HomeView({
       <section className="content-section" aria-labelledby="discovery-title">
         <div className="section-head">
           <div>
-            <h2 className="section-title" id="discovery-title">Listen now</h2>
+            <h2 className="section-title" id="discovery-title">Temukan musik</h2>
             <p className="section-sub">
               {error
                 ? error
@@ -124,7 +126,7 @@ export function HomeView({
         <section className="content-section" aria-labelledby="recent-title">
           <div className="section-head">
             <div>
-              <h2 className="section-title" id="recent-title">Jump back in</h2>
+              <h2 className="section-title" id="recent-title">Baru diputar</h2>
               <p className="section-sub">Lagu yang terakhir kamu putar di browser ini.</p>
             </div>
           </div>

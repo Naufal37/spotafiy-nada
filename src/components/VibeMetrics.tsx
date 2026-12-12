@@ -36,19 +36,19 @@ export function VibeMetrics({ vibe }: VibeMetricsProps) {
       <div className="vibe__head">
         <span className="vibe__title">
           <span className="vibe__pulse" aria-hidden="true" />
-          The vibe
+          Suasana lagu
         </span>
         <span className="vibe__tag">{vibe.label}</span>
       </div>
       <div className="vibe__grid">
         <Metric
-          label="Energy"
+          label="Energi"
           value={vibe.energy}
           display={`${Math.round(vibe.energy * 100)}%`}
           tone="energy"
         />
         <Metric
-          label="Warmth"
+          label="Nuansa"
           value={vibe.warmth}
           display={`${Math.round(vibe.warmth * 100)}%`}
           tone="warmth"
