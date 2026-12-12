@@ -9,10 +9,41 @@
       <stop stop-color="#fff"/>
       <stop offset="1" stop-color="#D9D9D9"/>
     </linearGradient>
+    <linearGradient id="bevel" x1="160" y1="180" x2="356" y2="355" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#888"/>
+      <stop offset=".55" stop-color="#383838"/>
+      <stop offset="1" stop-color="#777"/>
+    </linearGradient>
+    <filter id="depth" x="80" y="120" width="390" height="340" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="3" dy="9" stdDeviation="5" flood-color="#000" flood-opacity=".9"/>
+    </filter>
   </defs>
   <rect x="32" y="32" width="448" height="448" rx="116" fill="#101010"/>
   <rect x="34" y="34" width="444" height="444" rx="114" stroke="url(#edge)" stroke-width="4"/>
-  <path d="M112 357 157 184c5-20 31-25 43-8l113 151 31-124c5-20 33-19 38 1l11 45-39 143c-6 21-33 26-46 9L194 247l-29 110h-53Z" fill="url(#mark)"/>
-  <rect x="355" y="191" width="22" height="133" rx="11" fill="#C6FF4D"/>
-  <rect x="389" y="221" width="22" height="83" rx="11" fill="#C6FF4D"/>
+  <path
+    d="M132 352 178 181 Q183 163 196 180 L307 321 Q320 338 325 318 L361 181"
+    transform="translate(0 9)"
+    stroke="#050505"
+    stroke-width="48"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M132 352 178 181 Q183 163 196 180 L307 321 Q320 338 325 318 L361 181"
+    transform="translate(0 4)"
+    stroke="url(#bevel)"
+    stroke-width="45"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M132 352 178 181 Q183 163 196 180 L307 321 Q320 338 325 318 L361 181"
+    filter="url(#depth)"
+    stroke="url(#mark)"
+    stroke-width="42"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <rect x="391" y="207" width="20" height="111" rx="10" fill="#C6FF4D"/>
+  <rect x="424" y="237" width="20" height="52" rx="10" fill="#C6FF4D"/>
 </svg>
