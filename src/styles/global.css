@@ -485,6 +485,67 @@ a {
   outline-offset: 2px;
 }
 
+.admin-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1px dashed #555;
+  border-radius: 12px;
+  background: #090909;
+  color: var(--text-secondary);
+  text-align: center;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.admin-dropzone.is-dragging {
+  transform: scale(1.01);
+  border-color: #f1f1f1;
+  background: #171717;
+}
+
+.admin-dropzone strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.admin-dropzone__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #444;
+  border-radius: 50%;
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.admin-dropzone__files {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-dropzone__files span {
+  max-width: min(100%, 280px);
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid #303030;
+  border-radius: 999px;
+  background: #111;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-dropzone__files .has-file {
+  border-color: #555;
+  color: var(--text);
+}
+
 .admin-card .pill {
   justify-self: start;
   min-height: 40px;

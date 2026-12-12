@@ -18,8 +18,28 @@ export function AdminView({ onDone, onTracksChanged }: AdminViewProps) {
   const [audio, setAudio] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+
+  const acceptDroppedFiles = (files: FileList | File[]) => {
+    const list = Array.from(files);
+    const isAudio = (file: File) => file.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name);
+    const isImage = (file: File) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|avif)$/i.test(file.name);
+    const isVideo = (file: File) => file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+    const audioFile = list.find(isAudio);
+    const imageFile = list.find(isImage);
+    const videoFile = list.find(isVideo);
+    if (audioFile) setAudio(audioFile);
+    if (imageFile) setCover(imageFile);
+    if (videoFile) setVideo(videoFile);
+    if (list.length > 0) {
+      const selectedCount = Number(Boolean(audioFile)) + Number(Boolean(imageFile)) + Number(Boolean(videoFile));
+      setMessage(selectedCount
+        ? `${selectedCount} file dikenali. Audio pertama dipakai untuk lagu ini.`
+        : 'Format file tidak dikenali. Taruh file audio, gambar, atau video.');
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -159,12 +179,34 @@ export function AdminView({ onDone, onTracksChanged }: AdminViewProps) {
         <form className="admin-card admin-card--form" onSubmit={addTrack}>
           <div className="admin-card__top"><div><h2>Tambah lagu lokal</h2><p>File audio wajib. Cover dan MV boleh ditambahkan belakangan.</p></div>
             <button className="pill pill--outline" type="button" onClick={() => void signOut()}>Keluar admin</button></div>
+          <div
+            className={`admin-dropzone${draggingFiles ? ' is-dragging' : ''}`}
+            onDragEnter={(event) => { event.preventDefault(); setDraggingFiles(true); }}
+            onDragOver={(event) => { event.preventDefault(); setDraggingFiles(true); }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDraggingFiles(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDraggingFiles(false);
+              acceptDroppedFiles(event.dataTransfer.files);
+            }}
+          >
+            <span className="admin-dropzone__icon" aria-hidden="true">↓</span>
+            <strong>{draggingFiles ? 'Lepaskan file di sini' : 'Seret file ke sini'}</strong>
+            <span>Taruh audio, cover, dan video sekaligus. Jenis file akan dikenali otomatis.</span>
+            <div className="admin-dropzone__files" aria-live="polite">
+              <span className={audio ? 'has-file' : ''}>Audio · {audio?.name ?? 'belum dipilih'}</span>
+              <span className={cover ? 'has-file' : ''}>Cover · {cover?.name ?? 'opsional'}</span>
+              <span className={video ? 'has-file' : ''}>MV · {video?.name ?? 'opsional'}</span>
+            </div>
+          </div>
           <div className="admin-fields">
             <label>Judul lagu<input required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
             <label>Artis<input required value={artist} onChange={(event) => setArtist(event.target.value)} /></label>
             <label>Album <span className="admin-muted">(opsional)</span><input value={album} onChange={(event) => setAlbum(event.target.value)} /></label>
             <label>Durasi dalam detik <span className="admin-muted">(opsional)</span><input type="number" min="0" step="1" value={duration} onChange={(event) => setDuration(event.target.value)} /></label>
-            <label>File audio<input type="file" accept="audio/*" required onChange={(event) => setAudio(event.target.files?.[0] ?? null)} /></label>
+            <label>File audio<input type="file" accept="audio/*" onChange={(event) => setAudio(event.target.files?.[0] ?? null)} /></label>
             <label>Cover lagu <span className="admin-muted">(opsional)</span><input type="file" accept="image/*" onChange={(event) => setCover(event.target.files?.[0] ?? null)} /></label>
             <label>Video musik <span className="admin-muted">(opsional)</span><input type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} /></label>
           </div>
