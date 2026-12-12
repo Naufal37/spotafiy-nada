@@ -1,22 +1,12 @@
 import type { ViewId } from '../types';
 import type { SpotifyMe } from '../lib/auth';
-import {
-  IconHeart,
-  IconListen,
-  IconPlaylist,
-  IconPlus,
-  IconSearch,
-  IconSpotify,
-  IconShield,
-} from './Icons';
+import { IconListen, IconPlaylist, IconSearch, IconSpotify, IconShield } from './Icons';
 
 interface SidebarProps {
   view: ViewId;
   onViewChange: (view: ViewId) => void;
   onOpenSearch: () => void;
   searchOpen: boolean;
-  favoritesCount: number;
-  recentCount: number;
   playlists: { id: string; name: string; tracks: unknown[] }[];
   me: SpotifyMe | null;
   canLogin: boolean;
@@ -38,8 +28,6 @@ export function Sidebar({
   onViewChange,
   onOpenSearch,
   searchOpen,
-  favoritesCount,
-  recentCount,
   playlists,
   me,
   canLogin,
@@ -117,66 +105,6 @@ export function Sidebar({
             <span>Cari lagu</span>
           </button>
         </nav>
-
-        <section className="sidebar__library" aria-label="Koleksi Nada">
-          <div className="sidebar__section-head">
-            <span>Pustaka</span>
-            <button
-              type="button"
-              className="icon-btn icon-btn--sm"
-              onClick={openSearch}
-              aria-label="Cari lagu baru"
-              title="Cari lagu baru"
-            >
-              <IconPlus size={16} />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className={`library-tile${view === 'library' ? ' is-active' : ''}`}
-            onClick={() => changeView('library')}
-          >
-            <span className="library-tile__icon">
-              <IconHeart size={18} filled={favoritesCount > 0} />
-            </span>
-            <span className="library-tile__body">
-              <strong>Lagu disukai</strong>
-              <small>Playlist · {favoritesCount} lagu</small>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="library-tile"
-            onClick={() => changeView('library')}
-          >
-            <span className="library-tile__icon">
-              <IconListen size={18} />
-            </span>
-            <span className="library-tile__body">
-              <strong>Baru diputar</strong>
-              <small>{recentCount} lagu</small>
-            </span>
-          </button>
-
-          {playlists.map((playlist) => (
-            <button
-              key={playlist.id}
-              type="button"
-              className="library-tile"
-              onClick={() => changeView('library')}
-            >
-              <span className="playlist-row__thumb" aria-hidden="true">
-                {playlist.name.trim().charAt(0).toUpperCase() || 'P'}
-              </span>
-              <span className="library-tile__body">
-                <strong>{playlist.name}</strong>
-                <small>Playlist · {playlist.tracks.length} lagu</small>
-              </span>
-            </button>
-          ))}
-        </section>
 
         <div className="sidebar__bottom">
           <button

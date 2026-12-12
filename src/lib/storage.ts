@@ -55,6 +55,7 @@ export const storage = {
     readJson<Playlist[]>(PLAYLISTS_KEY, []).map((playlist) => ({
       ...playlist,
       tracks: Array.isArray(playlist.tracks) ? playlist.tracks.filter(isPlayableTrack) : [],
+      cover: typeof playlist.cover === 'string' ? playlist.cover : null,
     })),
   savePlaylists: (playlists: Playlist[]) => writeJson(PLAYLISTS_KEY, playlists),
 

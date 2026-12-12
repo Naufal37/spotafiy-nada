@@ -74,6 +74,7 @@ export interface Playlist {
   name: string;
   tracks: Track[];
   createdAt: number;
+  cover?: string | null;
 }
 
 export type ViewId = 'listen' | 'library';

@@ -17,7 +17,10 @@ interface LibraryApi {
   recent: Track[];
   pushRecent: (track: Track) => void;
   playlists: Playlist[];
-  createPlaylist: (name: string, tracks: Track[]) => Playlist;
+  createPlaylist: (name: string, tracks?: Track[]) => Playlist;
+  updatePlaylist: (id: string, updates: Partial<Pick<Playlist, 'name' | 'cover'>>) => void;
+  addTrackToPlaylist: (id: string, track: Track) => void;
+  removeTrackFromPlaylist: (id: string, trackId: string) => void;
   deletePlaylist: (id: string) => void;
 }
 
@@ -49,15 +52,40 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     setRecent((previous) => [track, ...previous.filter((item) => item.id !== track.id)].slice(0, 30));
   }, []);
 
-  const createPlaylist = useCallback((name: string, tracks: Track[]): Playlist => {
+  const createPlaylist = useCallback((name: string, tracks: Track[] = []): Playlist => {
     const playlist: Playlist = {
       id: `pl-${Date.now().toString(36)}`,
       name: name.trim() || 'Playlist baru',
       tracks,
       createdAt: Date.now(),
+      cover: null,
     };
     setPlaylists((previous) => [playlist, ...previous]);
     return playlist;
+  }, []);
+
+  const updatePlaylist = useCallback((id: string, updates: Partial<Pick<Playlist, 'name' | 'cover'>>) => {
+    setPlaylists((previous) => previous.map((playlist) => (
+      playlist.id === id
+        ? { ...playlist, ...updates, name: updates.name?.trim() || playlist.name }
+        : playlist
+    )));
+  }, []);
+
+  const addTrackToPlaylist = useCallback((id: string, track: Track) => {
+    setPlaylists((previous) => previous.map((playlist) => (
+      playlist.id === id && !playlist.tracks.some((item) => item.id === track.id)
+        ? { ...playlist, tracks: [...playlist.tracks, track] }
+        : playlist
+    )));
+  }, []);
+
+  const removeTrackFromPlaylist = useCallback((id: string, trackId: string) => {
+    setPlaylists((previous) => previous.map((playlist) => (
+      playlist.id === id
+        ? { ...playlist, tracks: playlist.tracks.filter((track) => track.id !== trackId) }
+        : playlist
+    )));
   }, []);
 
   const deletePlaylist = useCallback((id: string) => {
@@ -73,6 +101,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       pushRecent,
       playlists,
       createPlaylist,
+      updatePlaylist,
+      addTrackToPlaylist,
+      removeTrackFromPlaylist,
       deletePlaylist,
     }),
     [
@@ -83,6 +114,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       pushRecent,
       playlists,
       createPlaylist,
+      updatePlaylist,
+      addTrackToPlaylist,
+      removeTrackFromPlaylist,
       deletePlaylist,
     ],
   );

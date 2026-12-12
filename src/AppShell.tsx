@@ -48,6 +48,17 @@ export function AppShell() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   const current = player.current;
+  const playlistTrackSource = useMemo(() => {
+    const tracks = [
+      ...localTracks,
+      ...discovery,
+      ...library.favorites,
+      ...library.recent,
+      ...player.queue,
+      ...(current ? [current] : []),
+    ];
+    return [...new Map(tracks.map((track) => [track.id, track])).values()];
+  }, [localTracks, discovery, library.favorites, library.recent, player.queue, current]);
   const isMobileViewport = window.matchMedia('(max-width: 1023px)').matches;
   useEffect(() => {
     if (!resizingDrawer) return;
@@ -246,8 +257,6 @@ export function AppShell() {
         onViewChange={changeView}
         onOpenSearch={() => setSearchOpen(true)}
         searchOpen={searchOpen}
-        favoritesCount={library.favorites.length}
-        recentCount={library.recent.length}
         playlists={library.playlists}
         me={auth.me}
         canLogin={Boolean(auth.clientId)}
@@ -414,6 +423,7 @@ export function AppShell() {
           {!adminOpen && view === 'library' ? (
             <LibraryView
               queue={player.queue}
+              availableTracks={playlistTrackSource}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
               onOpenSearch={() => setSearchOpen(true)}
               onOpenTrack={setDetailTrack}
@@ -548,6 +558,7 @@ export function AppShell() {
         <TrackDetailOverlay
           track={detailTrack}
           favorite={library.isFavorite(detailTrack.id)}
+          playlists={library.playlists}
           onClose={() => setDetailTrack(null)}
           onPlay={(track) => {
             player.playQueue([track], 0);
@@ -558,6 +569,15 @@ export function AppShell() {
             notify(added ? 'Lagu ditambahkan ke antrean.' : 'Lagu ini sudah ada di antrean.');
           }}
           onToggleFavorite={handleToggleTrackFavorite}
+          onAddToPlaylist={(track, playlistId) => {
+            const playlist = library.playlists.find((item) => item.id === playlistId);
+            if (playlist?.tracks.some((item) => item.id === track.id)) {
+              notify(`Lagu sudah ada di ${playlist.name}.`);
+              return;
+            }
+            library.addTrackToPlaylist(playlistId, track);
+            notify(playlist ? `Ditambahkan ke ${playlist.name}.` : 'Lagu ditambahkan ke playlist.');
+          }}
         />
       ) : null}
 

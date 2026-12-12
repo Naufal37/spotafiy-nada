@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Track } from '../types';
+import type { Playlist, Track } from '../types';
 import { displayAlbum, formatTime } from '../lib/format';
 import { Artwork } from './Artwork';
 import { IconClose, IconHeart, IconPlay, IconPlus } from './Icons';
@@ -11,6 +11,8 @@ interface TrackDetailOverlayProps {
   onPlay: (track: Track) => void;
   onQueue: (track: Track) => void;
   onToggleFavorite: (track: Track) => void;
+  playlists: Playlist[];
+  onAddToPlaylist: (track: Track, playlistId: string) => void;
 }
 
 export function TrackDetailOverlay({
@@ -20,6 +22,8 @@ export function TrackDetailOverlay({
   onPlay,
   onQueue,
   onToggleFavorite,
+  playlists,
+  onAddToPlaylist,
 }: TrackDetailOverlayProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -93,6 +97,24 @@ export function TrackDetailOverlay({
               <IconHeart size={19} filled={favorite} />
             </button>
           </div>
+          {playlists.length > 0 ? (
+            <label className="detail-playlist-label">
+              Simpan ke playlist
+              <select
+                className="detail-playlist-select"
+                defaultValue=""
+                onChange={(event) => {
+                  if (event.target.value) onAddToPlaylist(track, event.target.value);
+                  event.target.value = '';
+                }}
+              >
+                <option value="" disabled>Pilih playlist</option>
+                {playlists.map((playlist) => (
+                  <option key={playlist.id} value={playlist.id}>{playlist.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
       </section>
     </div>
