@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SpotifyAlbum, SpotifyArtist, Track } from '../types';
 import { activeLyricIndex, fetchLyrics } from '../lib/lyrics';
-import { formatTime } from '../lib/format';
+import { displayAlbum, formatTime } from '../lib/format';
 import { getAlbum, getArtist } from '../lib/spotify';
 import { Artwork } from './Artwork';
 import { IconClose, IconInfo, IconLyrics, IconQueue } from './Icons';
@@ -299,7 +299,7 @@ function CreditsPanel({
         </div>
         <div className="credits__row">
           <span className="credits__key">Album</span>
-          <span className="credits__value">{track.album}</span>
+          <span className="credits__value">{displayAlbum(track.album)}</span>
         </div>
         <div className="credits__row">
           <span className="credits__key">Audio</span>

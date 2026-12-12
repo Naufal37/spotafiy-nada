@@ -627,12 +627,12 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
       }) as never);
 
       player.addListener('autoplay_failed', (() => {
-        if (disposed) return;
+        if (disposed || engineRef.current !== 'spotify') return;
         setError('Browser memblokir pemutaran otomatis. Tekan tombol putar sekali lagi.');
       }) as never);
 
       player.addListener('playback_error', ((payload: SpotifySdkError) => {
-        if (disposed) return;
+        if (disposed || engineRef.current !== 'spotify') return;
         setError(`Spotify gagal memutar lagu: ${payload?.message ?? 'coba lagi.'}`);
       }) as never);
 
@@ -851,9 +851,12 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
 
       try {
         const sdkPlayer = sdkPlayerRef.current;
-        if (sdkPlayer) {
-          if (engineRef.current === 'spotify') setEngineMode('idle');
-          await sdkPlayer.pause().catch(() => undefined);
+        if (sdkPlayer && engineRef.current === 'spotify') {
+          setEngineMode('idle');
+          const sdkState = await sdkPlayer.getCurrentState().catch(() => null);
+          if (sdkState && !sdkState.paused) {
+            await sdkPlayer.pause().catch(() => undefined);
+          }
         }
         audio.pause();
         localAudio.pause();

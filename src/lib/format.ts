@@ -6,6 +6,10 @@ export function formatTime(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
+export function displayAlbum(album: string): string {
+  return /10d\s+use\s+headphones/i.test(album) ? 'Single' : album;
+}
+
 export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }

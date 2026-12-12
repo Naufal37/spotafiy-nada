@@ -6,6 +6,7 @@ import { usePlayer } from './lib/player';
 import { loadLocalTracks } from './lib/localMusic';
 import { loadSupabaseTracks, mergeTracks } from './lib/supabaseTracks';
 import { loadDiscovery, SpotifyApiError } from './lib/spotify';
+import { displayAlbum } from './lib/format';
 import { Sidebar } from './components/Sidebar';
 import { PlayerBar } from './components/PlayerBar';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -437,7 +438,7 @@ export function AppShell() {
                 <span className="eyebrow">Sedang diputar</span>
                 <h2 className="drawer__title">{current.title}</h2>
                 <p className="drawer__artist">{current.artist}</p>
-                <p className="drawer__album">{current.album}</p>
+                <p className="drawer__album">{displayAlbum(current.album)}</p>
               </div>
             </div>
             <div className="drawer__actions">

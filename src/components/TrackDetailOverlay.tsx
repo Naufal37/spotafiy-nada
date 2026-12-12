@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { Track } from '../types';
-import { formatTime } from '../lib/format';
+import { displayAlbum, formatTime } from '../lib/format';
 import { Artwork } from './Artwork';
 import { IconClose, IconHeart, IconPlay, IconPlus } from './Icons';
 
@@ -54,7 +54,7 @@ export function TrackDetailOverlay({
           <dl className="track-detail__facts">
             <div>
               <dt>Album</dt>
-              <dd>{track.album}</dd>
+              <dd>{displayAlbum(track.album)}</dd>
             </div>
             {track.releaseYear ? (
               <div>
