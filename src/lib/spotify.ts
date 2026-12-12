@@ -154,7 +154,7 @@ const LISTEN_NOW_QUERIES = [
   'acoustic cover',
 ];
 
-/** Isi halaman "Listen now": gabungan beberapa pencarian, tanpa duplikat. */
+/** Isi halaman Beranda: gabungkan beberapa pencarian tanpa duplikat, lalu acak. */
 export async function loadDiscovery(): Promise<Track[]> {
   const results = await Promise.allSettled(
     LISTEN_NOW_QUERIES.map((query) => searchTracks(query, SEARCH_LIMIT)),
@@ -174,6 +174,23 @@ export async function loadDiscovery(): Promise<Track[]> {
   if (merged.length === 0) {
     const failure = results.find((r) => r.status === 'rejected');
     if (failure && failure.status === 'rejected') throw failure.reason;
+  }
+
+  // Pilihan utama dan urutan kartu ikut berubah setiap katalog dimuat.
+  for (let i = merged.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [merged[i], merged[j]] = [merged[j], merged[i]];
+  }
+
+  try {
+    const previousPick = sessionStorage.getItem('nada:last-discovery-pick');
+    if (merged.length > 1 && merged[0].id === previousPick) {
+      const nextPick = 1 + Math.floor(Math.random() * (merged.length - 1));
+      [merged[0], merged[nextPick]] = [merged[nextPick], merged[0]];
+    }
+    if (merged[0]) sessionStorage.setItem('nada:last-discovery-pick', merged[0].id);
+  } catch {
+    // Kalau storage browser tidak tersedia, urutan acak tetap dipakai.
   }
 
   return merged;
