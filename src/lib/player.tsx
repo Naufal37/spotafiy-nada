@@ -276,6 +276,11 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
     setDeviceId(id);
   }, []);
 
+  const setEngineMode = useCallback((next: Engine) => {
+    engineRef.current = next;
+    setEngine(next);
+  }, []);
+
   /** Tunggu sampai SDK Spotify selesai daftar sebagai perangkat. */
   const waitForSpotifyDevice = useCallback(async (timeoutMs = 8_000): Promise<boolean> => {
     if (deviceIdRef.current) return true;
@@ -632,7 +637,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
       }) as never);
 
       player.addListener('player_state_changed', ((state: SpotifySdkState | null) => {
-        if (disposed || !state) return;
+        if (disposed || !state || engineRef.current !== 'spotify') return;
         setPositionMs(state.position);
         setDurationMs(state.duration);
         setIsPlaying(!state.paused);
@@ -722,18 +727,18 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         return false;
       }
 
-      setEngine('spotify');
+      setEngineMode('spotify');
       setIsPlaying(true);
       return true;
     },
-    [clientId],
+    [clientId, setEngineMode],
   );
 
   const playPreview = useCallback(
     async (track: Track): Promise<boolean> => {
       if (!track.previewUrl) return false;
       try {
-        setEngine('preview');
+        setEngineMode('preview');
         setDurationMs(track.durationMs);
         setPositionMs(0);
         audio.src = track.previewUrl;
@@ -744,7 +749,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         return false;
       }
     },
-    [audio],
+    [audio, setEngineMode],
   );
 
   /**
@@ -755,7 +760,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
     async (track: Track): Promise<boolean> => {
       if (!track.streamUrl) return false;
       try {
-        setEngine('raw');
+        setEngineMode('raw');
         setDurationMs(track.durationMs);
         setPositionMs(0);
         audio.src = track.streamUrl;
@@ -767,7 +772,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         return false;
       }
     },
-    [audio],
+    [audio, setEngineMode],
   );
 
   const playLocal = useCallback(
@@ -783,7 +788,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         graph.master.gain.cancelScheduledValues(fadeStart);
         graph.master.gain.setValueAtTime(0, fadeStart);
         graph.master.gain.linearRampToValueAtTime(volumeRef.current, fadeStart + 0.35);
-        setEngine('local');
+        setEngineMode('local');
         setDurationMs(track.durationMs);
         setPositionMs(0);
         await localAudio.play();
@@ -793,7 +798,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         return false;
       }
     },
-    [ensureGraph, localAudio],
+    [ensureGraph, localAudio, setEngineMode],
   );
 
   const playStems = useCallback(
@@ -814,7 +819,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         graph.master.gain.cancelScheduledValues(fadeStart);
         graph.master.gain.setValueAtTime(0, fadeStart);
         graph.master.gain.linearRampToValueAtTime(volumeRef.current, fadeStart + 0.35);
-        setEngine('stems');
+        setEngineMode('stems');
         setDurationMs(track.durationMs);
         setPositionMs(0);
         await Promise.all([vocalAudio.play(), instrumentalAudio.play()]);
@@ -824,7 +829,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         return false;
       }
     },
-    [ensureStemGraph, instrumentalAudio, vocalAudio],
+    [ensureStemGraph, instrumentalAudio, setEngineMode, vocalAudio],
   );
 
   const startAt = useCallback(
@@ -845,6 +850,11 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
       onTrackStartRef.current?.(track);
 
       try {
+        const sdkPlayer = sdkPlayerRef.current;
+        if (sdkPlayer) {
+          if (engineRef.current === 'spotify') setEngineMode('idle');
+          await sdkPlayer.pause().catch(() => undefined);
+        }
         audio.pause();
         localAudio.pause();
         vocalAudio.pause();
@@ -892,7 +902,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         const ok = await playPreview(track);
         if (!ok) {
           setIsPlaying(false);
-          setEngine('idle');
+          setEngineMode('idle');
           const fallback = track.streamUrl
             ? 'Audio lokal gagal diputar. Cek koneksi ke file audio.'
             : sdkStatusRef.current === 'no-premium'
@@ -922,6 +932,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
       playRaw,
       playStems,
       playThroughSpotify,
+      setEngineMode,
       vocalAudio,
       waitForSpotifyDevice,
     ],
@@ -1128,7 +1139,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
       const player = sdkPlayerRef.current;
       if (engineRef.current === 'spotify' && player) {
         void player.getCurrentState().then((state) => {
-          if (!state) return;
+          if (!state || engineRef.current !== 'spotify') return;
           setPositionMs(state.position);
           setDurationMs(state.duration);
           setIsPlaying(!state.paused);

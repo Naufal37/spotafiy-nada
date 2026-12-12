@@ -13,6 +13,7 @@ interface SidebarProps {
   view: ViewId;
   onViewChange: (view: ViewId) => void;
   onOpenSearch: () => void;
+  searchOpen: boolean;
   favoritesCount: number;
   recentCount: number;
   playlists: { id: string; name: string; tracks: unknown[] }[];
@@ -33,6 +34,7 @@ export function Sidebar({
   view,
   onViewChange,
   onOpenSearch,
+  searchOpen,
   favoritesCount,
   recentCount,
   playlists,
@@ -46,6 +48,11 @@ export function Sidebar({
   const changeView = (next: ViewId) => {
     onViewChange(next);
     onCloseMobile();
+  };
+
+  const openSearch = () => {
+    onCloseMobile();
+    onOpenSearch();
   };
 
   return (
@@ -92,7 +99,15 @@ export function Sidebar({
               </button>
             );
           })}
-          <button type="button" className="nav-item" onClick={onOpenSearch}>
+          <button
+            type="button"
+            className={`nav-item${searchOpen ? ' is-active' : ''}`}
+            onClick={openSearch}
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            aria-controls="search-dialog"
+            title="Cari lagu, artis, atau album"
+          >
             <IconSearch size={22} />
             <span>Cari</span>
           </button>
@@ -104,7 +119,7 @@ export function Sidebar({
             <button
               type="button"
               className="icon-btn icon-btn--sm"
-              onClick={onOpenSearch}
+              onClick={openSearch}
               aria-label="Cari lagu baru"
               title="Cari lagu baru"
             >

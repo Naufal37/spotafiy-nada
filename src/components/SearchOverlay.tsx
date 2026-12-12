@@ -99,6 +99,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
 
   return (
     <div
+      id="search-dialog"
       className="overlay"
       role="dialog"
       aria-modal="true"

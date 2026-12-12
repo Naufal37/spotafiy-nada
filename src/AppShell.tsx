@@ -242,6 +242,7 @@ export function AppShell() {
         view={view}
         onViewChange={changeView}
         onOpenSearch={() => setSearchOpen(true)}
+        searchOpen={searchOpen}
         favoritesCount={library.favorites.length}
         recentCount={library.recent.length}
         playlists={library.playlists}
