@@ -192,6 +192,10 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
     const element = new Audio();
     element.preload = 'metadata';
     element.volume = 1;
+    // Lagu dari Supabase Storage berasal dari domain berbeda dan diproses
+    // lewat Web Audio. Mode CORS harus ditetapkan sebelum src diisi agar
+    // MediaElementAudioSourceNode tidak mengeluarkan audio hening.
+    element.crossOrigin = 'anonymous';
     return element;
   });
 
@@ -332,7 +336,7 @@ export function PlayerProvider({ clientId, loggedIn, onTrackStart, children }: P
         if (!isActive(element)) return;
         setError(
           engineRef.current === 'local' || engineRef.current === 'raw'
-            ? 'Audio lokal gagal dimuat. Cek file di folder audio/imports.'
+            ? 'Audio lagu lokal gagal dimuat. Periksa URL file dan akses Storage Supabase.'
             : engineRef.current === 'stems'
               ? 'Stem vokal/instrumen gagal dimuat. Cek manifest.json.'
               : 'Preview lagu ini gagal dimuat.',
