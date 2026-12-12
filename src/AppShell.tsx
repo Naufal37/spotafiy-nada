@@ -18,6 +18,7 @@ import { HomeView } from './views/HomeView';
 import { LibraryView } from './views/LibraryView';
 import { SearchResultsView } from './views/SearchResultsView';
 import { TrackDetailOverlay } from './components/TrackDetailOverlay';
+import { AdminView } from './components/AdminView';
 
 export function AppShell() {
   const auth = useAuth();
@@ -28,6 +29,7 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('lyrics');
   const [toast, setToast] = useState<string | null>(null);
@@ -142,6 +144,7 @@ export function AppShell() {
 
   const changeView = (next: ViewId) => {
     setView(next);
+    setAdminOpen(false);
     if (next === 'listen') setSearchPageQuery(null);
     setMobileNavOpen(false);
   };
@@ -252,6 +255,8 @@ export function AppShell() {
         onLogout={handleLogout}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
+        onOpenAdmin={() => setAdminOpen(true)}
+        adminActive={adminOpen}
       />
 
       <div className="main-area">
@@ -321,7 +326,17 @@ export function AppShell() {
         </header>
 
         <main id="main" className="content">
-          {!auth.spotifyConfigured && !setupDismissed ? (
+          {adminOpen ? (
+            <AdminView
+              onDone={() => setAdminOpen(false)}
+              onTracksChanged={() => {
+                void Promise.all([loadSupabaseTracks().catch(() => null), loadLocalTracks()]).then(([remote, local]) => {
+                  setLocalTracks(remote ? mergeTracks(local, remote) : local);
+                });
+              }}
+            />
+          ) : null}
+          {!adminOpen && !auth.spotifyConfigured && !setupDismissed ? (
             <div className="banner" role="status">
               <div>
                 <strong>Spotify belum tersambung.</strong> Isi <code>SPOTIFY_CLIENT_ID</code> dan{' '}
@@ -339,7 +354,7 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {auth.loggedIn &&
+          {!adminOpen && auth.loggedIn &&
           !sdkHintDismissed &&
           (player.sdkStatus === 'no-premium' || player.sdkStatus === 'error') ? (
             <div className="banner" role="status">
@@ -360,7 +375,7 @@ export function AppShell() {
             </div>
           ) : null}
 
-          {view === 'listen' && !searchPageQuery ? (
+          {!adminOpen && view === 'listen' && !searchPageQuery ? (
             <HomeView
               localTracks={localTracks}
               onPlayLocal={(index) => player.playQueue(localTracks, index)}
@@ -396,7 +411,7 @@ export function AppShell() {
             />
           ) : null}
 
-          {view === 'library' ? (
+          {!adminOpen && view === 'library' ? (
             <LibraryView
               queue={player.queue}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
@@ -404,7 +419,7 @@ export function AppShell() {
               onOpenTrack={setDetailTrack}
             />
           ) : null}
-          {view === 'listen' && searchPageQuery ? (
+          {!adminOpen && view === 'listen' && searchPageQuery ? (
             <SearchResultsView
               query={searchPageQuery}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}

@@ -105,6 +105,16 @@ Contoh sederhana:
 
 Jalankan `supabase/schema.sql` melalui Supabase SQL Editor. Aplikasi membaca tabel `tracks` dan bucket publik `media`. Masukkan URL dan anon key Supabase ke environment variables. Kolom `mv_url` adalah alamat video untuk lagu terkait.
 
+#### Admin Nada
+
+Menu **Admin Nada** ada di bagian bawah panel kiri. Admin memakai login Supabase terpisah dari Spotify. Untuk mengaktifkannya:
+
+1. Di Supabase Dashboard, buka **Authentication → Users**, lalu buat pengguna admin dengan email dan password milikmu. Jangan aktifkan pendaftaran publik untuk akun admin.
+2. Salin UID pengguna tersebut. Setelah menjalankan `supabase/schema.sql`, buka SQL Editor dan jalankan `insert into public.admin_users (user_id) values ('UID_ADMIN_KAMU');` dengan UID tadi.
+3. Masuk ke Nada → **Admin Nada** dengan email dan password tersebut.
+
+Hanya UID yang terdaftar di `admin_users` dapat mengunggah media dan menambah lagu. Kebijakan RLS di schema membatasi akses ini di database; jangan pernah memasukkan `service_role` key ke aplikasi.
+
 Spotify Web API tidak menyediakan URL video musik per lagu untuk fitur MV Nada. Karena itu, MV harus disediakan sendiri melalui `mvUrl` pada manifest atau `mv_url` di Supabase.
 
 ## Build

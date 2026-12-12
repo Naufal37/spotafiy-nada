@@ -7,6 +7,7 @@ import {
   IconPlus,
   IconSearch,
   IconSpotify,
+  IconShield,
 } from './Icons';
 
 interface SidebarProps {
@@ -23,6 +24,8 @@ interface SidebarProps {
   onLogout: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenAdmin: () => void;
+  adminActive: boolean;
 }
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof IconListen }[] = [
@@ -44,6 +47,8 @@ export function Sidebar({
   onLogout,
   mobileOpen,
   onCloseMobile,
+  onOpenAdmin,
+  adminActive,
 }: SidebarProps) {
   const changeView = (next: ViewId) => {
     onViewChange(next);
@@ -174,6 +179,15 @@ export function Sidebar({
         </section>
 
         <div className="sidebar__bottom">
+          <button
+            type="button"
+            className={`nav-item admin-nav-item${adminActive ? ' is-active' : ''}`}
+            onClick={() => { onCloseMobile(); onOpenAdmin(); }}
+            aria-current={adminActive ? 'page' : undefined}
+          >
+            <IconShield size={20} />
+            <span>Admin Nada</span>
+          </button>
           {me ? (
             <button
               type="button"

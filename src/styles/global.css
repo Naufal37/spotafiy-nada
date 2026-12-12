@@ -414,6 +414,115 @@ a {
   padding: 12px 16px 18px;
 }
 
+.admin-nav-item {
+  width: 100%;
+}
+
+.admin-view {
+  width: min(100%, 920px);
+  margin: 20px auto 48px;
+}
+
+.admin-view__heading,
+.admin-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.admin-view__heading h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -0.04em;
+}
+
+.admin-view__heading p,
+.admin-card > p,
+.admin-card__top p {
+  color: var(--text-secondary);
+}
+
+.admin-card {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid #282828;
+  border-radius: 14px;
+  background: #101010;
+}
+
+.admin-card h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.admin-card label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.admin-card input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #363636;
+  border-radius: 8px;
+  background: #080808;
+  color: var(--text);
+}
+
+.admin-card input[type='file'] {
+  padding: 8px;
+  color: var(--text-secondary);
+}
+
+.admin-card input:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 2px;
+}
+
+.admin-card .pill {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #f1f1f1;
+  color: #111;
+  font-weight: 700;
+}
+
+.admin-card .pill--outline {
+  border: 1px solid #444;
+  background: transparent;
+  color: var(--text);
+}
+
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.admin-muted,
+.admin-view__footnote {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.admin-message {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.admin-view__footnote {
+  margin-top: 16px;
+}
+
 .account-btn {
   display: flex;
   align-items: center;
@@ -2303,6 +2412,16 @@ a {
 }
 
 @media (max-width: 600px) {
+  .admin-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-view__heading,
+  .admin-card__top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .track-detail {
     grid-template-columns: 1fr;
     gap: 20px;
