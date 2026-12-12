@@ -439,6 +439,9 @@ export function AppShell() {
               ownerImage={auth.me?.images?.[0]?.url ?? null}
               selectedPlaylistId={selectedPlaylistId}
               onSelectPlaylist={setSelectedPlaylistId}
+              currentTrack={current}
+              isPlaying={player.isPlaying}
+              onToggle={player.toggle}
               onPlay={(tracks, index) => player.playQueue(tracks, index)}
             />
           ) : null}

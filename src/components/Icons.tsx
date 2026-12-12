@@ -90,6 +90,15 @@ export function IconPause(props: IconProps) {
   );
 }
 
+export function IconShuffle(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m16 3 5 4-5 4M3 7h2.5a5 5 0 0 1 4 2l5 6a5 5 0 0 0 4 2H21" />
+      <path d="m16 13 5 4-5 4M3 17h2.5a5 5 0 0 0 3.3-1.2M14.2 8.2A5 5 0 0 1 18.5 7H21" />
+    </svg>
+  );
+}
+
 export function IconPrev(props: IconProps) {
   return (
     <svg {...base(props)} fill="currentColor" stroke="none">

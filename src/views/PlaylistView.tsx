@@ -4,7 +4,7 @@ import { useLibrary } from '../lib/library';
 import { searchTracks, SpotifyApiError } from '../lib/spotify';
 import { displayAlbum, formatTime } from '../lib/format';
 import { Artwork } from '../components/Artwork';
-import { IconClose, IconEdit, IconPlay, IconPlus, IconSearch, IconTrash } from '../components/Icons';
+import { IconClose, IconEdit, IconPause, IconPlay, IconPlus, IconSearch, IconShuffle, IconTrash } from '../components/Icons';
 
 interface PlaylistViewProps {
   queue: Track[];
@@ -13,6 +13,9 @@ interface PlaylistViewProps {
   ownerImage: string | null;
   selectedPlaylistId: string | null;
   onSelectPlaylist: (id: string | null) => void;
+  currentTrack: Track | null;
+  isPlaying: boolean;
+  onToggle: () => void;
   onPlay: (tracks: Track[], index: number) => void;
 }
 
@@ -29,7 +32,7 @@ async function preparePlaylistCover(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82);
 }
 
-export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, selectedPlaylistId, onSelectPlaylist, onPlay }: PlaylistViewProps) {
+export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, selectedPlaylistId, onSelectPlaylist, currentTrack, isPlaying, onToggle, onPlay }: PlaylistViewProps) {
   const { playlists, createPlaylist, updatePlaylist, addTrackToPlaylist, removeTrackFromPlaylist, deletePlaylist } = useLibrary();
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -39,6 +42,8 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [durationOverrides, setDurationOverrides] = useState<Record<string, number>>({});
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<string[]>([]);
   const coverInput = useRef<HTMLInputElement | null>(null);
 
   const selected = playlists.find((playlist) => playlist.id === selectedPlaylistId) ?? null;
@@ -93,6 +98,28 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
     setEditing(true);
   };
 
+  const togglePlaylistSelection = (id: string) => {
+    setSelectedPlaylistIds((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id]);
+  };
+
+  const deleteOnePlaylist = (playlist: Playlist) => {
+    if (!window.confirm(`Hapus playlist “${playlist.name}”?`)) return;
+    deletePlaylist(playlist.id);
+    setSelectedPlaylistIds((current) => current.filter((id) => id !== playlist.id));
+    if (selectedPlaylistId === playlist.id) onSelectPlaylist(null);
+  };
+
+  const deleteSelectedPlaylists = () => {
+    const targets = playlists.filter((playlist) => selectedPlaylistIds.includes(playlist.id));
+    if (!targets.length || !window.confirm(`Hapus ${targets.length} playlist yang dipilih? Lagu di dalamnya tidak dihapus dari koleksi.`)) return;
+    targets.forEach((playlist) => deletePlaylist(playlist.id));
+    if (selectedPlaylistId && selectedPlaylistIds.includes(selectedPlaylistId)) onSelectPlaylist(null);
+    setSelectedPlaylistIds([]);
+    setSelectionMode(false);
+  };
+
   const saveName = (event: FormEvent) => {
     event.preventDefault();
     if (!selected || !draftName.trim()) return;
@@ -141,14 +168,10 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
     addTrackToPlaylist(selected.id, track);
   };
 
-  const removeCurrentPlaylist = () => {
-    if (!selected || !window.confirm(`Hapus playlist “${selected.name}”?`)) return;
-    deletePlaylist(selected.id);
-    onSelectPlaylist(null);
-  };
-
   const totalDuration = playlistTracks.reduce((total, track) => total + track.durationMs, 0);
   const coverImage = selected?.cover ?? selected?.tracks[0]?.artwork ?? null;
+  const containsCurrentTrack = Boolean(currentTrack && playlistTracks.some((track) => track.id === currentTrack.id));
+  const playlistIsPlaying = containsCurrentTrack && isPlaying;
 
   if (!selected) {
     return (
@@ -157,18 +180,41 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
           <div><p className="eyebrow">Koleksi pribadi</p><h1 className="section-title">Playlist</h1>
             <p className="section-sub">Buat daftar lagu untuk suasana dan kegiatan yang berbeda.</p></div>
           <div className="playlist-actions">
+            {playlists.length > 0 ? (
+              selectionMode ? (
+                <>
+                  <button type="button" className="pill pill--outline" onClick={() => { setSelectionMode(false); setSelectedPlaylistIds([]); }}>Batal pilih</button>
+                  <button type="button" className="pill playlist-bulk-delete" onClick={deleteSelectedPlaylists} disabled={!selectedPlaylistIds.length}>
+                    <IconTrash size={15} /> Hapus pilihan{selectedPlaylistIds.length ? ` (${selectedPlaylistIds.length})` : ''}
+                  </button>
+                </>
+              ) : <button type="button" className="pill pill--outline" onClick={() => setSelectionMode(true)}>Pilih playlist</button>
+            ) : null}
             <button type="button" className="pill pill--primary" onClick={() => makePlaylist()}><IconPlus size={16} /> Playlist baru</button>
             {queue.length > 0 ? <button type="button" className="link-btn" onClick={() => makePlaylist(queue)}>Simpan antrean</button> : null}
           </div>
         </div>
         {playlists.length > 0 ? (
-          <div className="playlist-library-grid">
+          <div className={`playlist-library-grid${selectionMode ? ' is-selecting' : ''}`}>
             {playlists.map((playlist) => (
-              <button type="button" className="playlist-library-card" key={playlist.id} onClick={() => selectPlaylist(playlist)}>
-                <Artwork className="playlist-library-card__cover" src={playlist.cover ?? playlist.tracks[0]?.artwork ?? null} seed={playlist.id} alt={`Cover ${playlist.name}`} />
-                <span className="playlist-library-card__name">{playlist.name}</span>
-                <span className="playlist-library-card__count">{playlist.tracks.length} lagu</span>
-              </button>
+              <article className={`playlist-library-card${selectedPlaylistIds.includes(playlist.id) ? ' is-selected' : ''}`} key={playlist.id}>
+                <button
+                  type="button"
+                  className="playlist-library-card__open"
+                  onClick={() => selectionMode ? togglePlaylistSelection(playlist.id) : selectPlaylist(playlist)}
+                  aria-pressed={selectionMode ? selectedPlaylistIds.includes(playlist.id) : undefined}
+                >
+                  <Artwork className="playlist-library-card__cover" src={playlist.cover ?? playlist.tracks[0]?.artwork ?? null} seed={playlist.id} alt={`Cover ${playlist.name}`} />
+                  <span className="playlist-library-card__name">{playlist.name}</span>
+                  <span className="playlist-library-card__count">{playlist.tracks.length} lagu</span>
+                  {selectionMode ? <span className="playlist-library-card__check" aria-hidden="true">{selectedPlaylistIds.includes(playlist.id) ? '✓' : ''}</span> : null}
+                </button>
+                {!selectionMode ? (
+                  <button type="button" className="playlist-library-card__delete" onClick={() => deleteOnePlaylist(playlist)} aria-label={`Hapus playlist ${playlist.name}`} title="Hapus playlist">
+                    <IconTrash size={16} />
+                  </button>
+                ) : null}
+              </article>
             ))}
           </div>
         ) : (
@@ -208,14 +254,30 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
             <strong>{ownerName}</strong><span>· {selected.tracks.length} lagu · {formatTime(totalDuration)}</span>
           </div>
           <div className="playlist-hero__actions">
-            <button type="button" className="playlist-play" onClick={() => onPlay(playlistTracks, 0)} disabled={!playlistTracks.length} aria-label="Putar playlist">
-              <IconPlay size={21} />
+            <button
+              type="button"
+              className={`playlist-play${playlistIsPlaying ? ' is-playing' : ''}`}
+              onClick={() => containsCurrentTrack ? onToggle() : onPlay(playlistTracks, 0)}
+              disabled={!playlistTracks.length}
+              aria-label={playlistIsPlaying ? 'Jeda playlist' : containsCurrentTrack ? 'Lanjutkan playlist' : 'Putar playlist'}
+              title={playlistIsPlaying ? 'Jeda' : containsCurrentTrack ? 'Lanjutkan' : 'Putar playlist'}
+            >
+              {playlistIsPlaying ? <IconPause size={21} /> : <IconPlay size={21} />}
+            </button>
+            <button type="button" className="pill pill--outline playlist-shuffle" onClick={() => {
+              const shuffled = [...playlistTracks];
+              for (let index = shuffled.length - 1; index > 0; index -= 1) {
+                const swapIndex = Math.floor(Math.random() * (index + 1));
+                [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+              }
+              onPlay(shuffled, 0);
+            }} disabled={playlistTracks.length < 2} title="Putar lagu secara acak">
+              <IconShuffle size={17} /> <span>Acak</span>
             </button>
             <button type="button" className="pill pill--outline" onClick={() => setAdding((value) => !value)}>
               <IconPlus size={15} /> Tambah lagu
             </button>
             {!editing ? <button type="button" className="pill pill--outline" onClick={() => { setDraftName(selected.name); setEditing(true); }}><IconEdit size={15} /> Edit detail</button> : null}
-            <button type="button" className="playlist-delete" onClick={removeCurrentPlaylist} aria-label="Hapus playlist" title="Hapus playlist"><IconTrash size={18} /></button>
           </div>
         </div>
       </header>
@@ -265,9 +327,13 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
           <span role="columnheader">#</span><span role="columnheader">Judul</span><span role="columnheader">Album</span><span role="columnheader">Durasi</span><span aria-hidden="true" />
         </div>
         {playlistTracks.length > 0 ? playlistTracks.map((track, index) => (
-          <div className="playlist-track-row" role="row" key={`${track.id}-${index}`}>
-            <span className="playlist-track-row__number" role="cell">{index + 1}</span>
-            <button type="button" className="playlist-track-row__main" role="cell" onClick={() => onPlay(playlistTracks, index)}>
+          <div className={`playlist-track-row${currentTrack?.id === track.id ? ` is-current${isPlaying ? ' is-playing' : ''}` : ''}`} role="row" key={`${track.id}-${index}`}>
+            <span className="playlist-track-row__number" role="cell">
+              {currentTrack?.id === track.id && isPlaying ? (
+                <span className="playlist-equalizer" aria-label="Sedang diputar"><i /><i /><i /></span>
+              ) : index + 1}
+            </span>
+            <button type="button" className="playlist-track-row__main" role="cell" onClick={() => currentTrack?.id === track.id ? onToggle() : onPlay(playlistTracks, index)} aria-label={`${currentTrack?.id === track.id ? isPlaying ? 'Jeda' : 'Lanjutkan' : 'Putar'} ${track.title}`}>
               <Artwork className="playlist-track-row__art" src={track.artworkSmall ?? track.artwork} seed={track.id} alt={track.album} />
               <span className="playlist-track-row__meta"><strong>{track.title}</strong><span>{track.artist}</span></span>
             </button>
