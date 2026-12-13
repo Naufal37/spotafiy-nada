@@ -50,7 +50,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
+    if (trimmed.length < 3) {
       setResults([]);
       setLoading(false);
       setError(null);
@@ -79,7 +79,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
         .finally(() => {
           if (alive) setLoading(false);
         });
-    }, 220);
+    }, 500);
 
     return () => {
       alive = false;
@@ -88,7 +88,7 @@ export function SearchOverlay({ open, onClose, onPlay, onQueue, onSubmit }: Sear
   }, [query, open]);
 
   const hint = useMemo(() => {
-    if (query.trim().length < 2) return 'Ketik minimal 2 huruf.';
+    if (query.trim().length < 3) return 'Ketik minimal 3 huruf.';
     if (loading) return 'Mencari…';
     if (error) return error;
     if (results.length === 0) return 'Tidak ada hasil.';

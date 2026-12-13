@@ -17,6 +17,7 @@ export class SpotifyApiError extends Error {
 }
 
 export const MARKET = 'ID';
+let spotifyCooldownUntil = 0;
 
 function pickImage(images: SpotifyImage[] | undefined, size: 'small' | 'large'): string | null {
   if (!images || images.length === 0) return null;
@@ -45,6 +46,11 @@ export function toTrack(track: SpotifyTrack): Track {
 }
 
 async function api<T>(endpoint: string, params?: Record<string, string | number | undefined>): Promise<T> {
+  if (Date.now() < spotifyCooldownUntil) {
+    const waitSeconds = Math.ceil((spotifyCooldownUntil - Date.now()) / 1000);
+    throw new SpotifyApiError('rate_limited', `Spotify sedang membatasi pencarian. Coba lagi dalam ${waitSeconds} detik.`);
+  }
+
   const search = new URLSearchParams({ endpoint });
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -83,6 +89,15 @@ async function api<T>(endpoint: string, params?: Record<string, string | number 
       nested?.message ??
       (payload === null && text.length < 500 ? text.trim() : '');
 
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      const retrySeconds = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(300, Math.ceil(retryAfter))
+        : 15;
+      spotifyCooldownUntil = Date.now() + retrySeconds * 1000;
+      throw new SpotifyApiError('rate_limited', `Spotify sedang membatasi pencarian. Coba lagi dalam ${retrySeconds} detik.`);
+    }
+
     if (response.status === 403 && /premium/i.test(raw)) {
       throw new SpotifyApiError(
         'premium_required',
@@ -106,8 +121,9 @@ export interface SearchResponse {
  * masih meminta 12/22/24 lagu.
  */
 const SEARCH_LIMIT = 10;
-const SEARCH_CACHE_TTL_MS = 60_000;
+const SEARCH_CACHE_TTL_MS = 180_000;
 const searchCache = new Map<string, { expiresAt: number; tracks: Track[] }>();
+const searchRequests = new Map<string, Promise<Track[]>>();
 
 export async function searchTracks(query: string, limit = SEARCH_LIMIT): Promise<Track[]> {
   const normalizedQuery = query.trim().replace(/\s+/g, ' ');
@@ -116,21 +132,31 @@ export async function searchTracks(query: string, limit = SEARCH_LIMIT): Promise
   const cached = searchCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.tracks;
 
-  const result = await api<SearchResponse>('search', {
+  const pending = searchRequests.get(cacheKey);
+  if (pending) return pending;
+
+  const request = api<SearchResponse>('search', {
     q: normalizedQuery,
     type: 'track',
     limit: safeLimit,
     market: MARKET,
+  }).then((result) => {
+    const tracks = (result.tracks?.items ?? [])
+      .filter((item): item is SpotifyTrack => Boolean(item && item.id))
+      .map(toTrack);
+    searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, tracks });
+    if (searchCache.size > 100) {
+      const firstKey = searchCache.keys().next().value;
+      if (firstKey) searchCache.delete(firstKey);
+    }
+    return tracks;
   });
-  const tracks = (result.tracks?.items ?? [])
-    .filter((item): item is SpotifyTrack => Boolean(item && item.id))
-    .map(toTrack);
-  searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, tracks });
-  if (searchCache.size > 100) {
-    const firstKey = searchCache.keys().next().value;
-    if (firstKey) searchCache.delete(firstKey);
+  searchRequests.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (searchRequests.get(cacheKey) === request) searchRequests.delete(cacheKey);
   }
-  return tracks;
 }
 
 export async function getTrack(id: string): Promise<Track> {
@@ -145,35 +171,41 @@ export async function getAlbum(id: string): Promise<SpotifyAlbum> {
   return api<SpotifyAlbum>(`albums/${id}`, { market: MARKET });
 }
 
-const LISTEN_NOW_QUERIES = [
-  'indie pop',
-  'lofi beats',
-  'city pop',
-  'rnb soul',
-  'synthwave',
-  'acoustic cover',
-];
+const LISTEN_NOW_QUERIES = ['indie pop', 'lofi beats', 'acoustic cover'];
+const DISCOVERY_CACHE_TTL_MS = 5 * 60_000;
+let discoveryCache: { expiresAt: number; tracks: Track[] } | null = null;
+let discoveryRequest: Promise<Track[]> | null = null;
 
 /** Isi halaman Beranda: gabungkan beberapa pencarian tanpa duplikat, lalu acak. */
 export async function loadDiscovery(): Promise<Track[]> {
-  const results = await Promise.allSettled(
-    LISTEN_NOW_QUERIES.map((query) => searchTracks(query, SEARCH_LIMIT)),
-  );
-
-  const seen = new Set<string>();
-  const merged: Track[] = [];
-  for (const result of results) {
-    if (result.status !== 'fulfilled') continue;
-    for (const track of result.value) {
-      if (seen.has(track.id)) continue;
-      seen.add(track.id);
-      merged.push(track);
+  let merged: Track[];
+  if (discoveryCache && discoveryCache.expiresAt > Date.now()) {
+    merged = discoveryCache.tracks;
+  } else {
+    if (!discoveryRequest) {
+      discoveryRequest = (async () => {
+        const seen = new Set<string>();
+        const tracks: Track[] = [];
+        let failure: unknown;
+        for (const query of LISTEN_NOW_QUERIES) {
+          try {
+            const result = await searchTracks(query, SEARCH_LIMIT);
+            for (const track of result) {
+              if (seen.has(track.id)) continue;
+              seen.add(track.id);
+              tracks.push(track);
+            }
+          } catch (error) {
+            failure = error;
+            if (error instanceof SpotifyApiError && error.code === 'rate_limited') break;
+          }
+        }
+        if (!tracks.length && failure) throw failure;
+        discoveryCache = { expiresAt: Date.now() + DISCOVERY_CACHE_TTL_MS, tracks };
+        return tracks;
+      })().finally(() => { discoveryRequest = null; });
     }
-  }
-
-  if (merged.length === 0) {
-    const failure = results.find((r) => r.status === 'rejected');
-    if (failure && failure.status === 'rejected') throw failure.reason;
+    merged = await discoveryRequest;
   }
 
   // Pilihan utama dan urutan kartu ikut berubah setiap katalog dimuat.

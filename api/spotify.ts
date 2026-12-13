@@ -155,6 +155,8 @@ export default async function handler(
 
     res.statusCode = response.status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    const retryAfter = response.headers.get('retry-after');
+    if (retryAfter) res.setHeader('Retry-After', retryAfter);
     res.setHeader(
       'Cache-Control',
       response.ok
