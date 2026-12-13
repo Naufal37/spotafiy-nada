@@ -129,14 +129,31 @@ export default async function handler(
     const query = params.toString();
     const target = `${API_BASE}/${endpoint}${query ? `?${query}` : ''}`;
 
-    const response = await fetch(target, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-    });
-
-    const body = await response.text();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8_000);
+    let response: Response;
+    let body: string;
+    try {
+      response = await fetch(target, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+      });
+      body = await response.text();
+    } catch (error) {
+      if (controller.signal.aborted) {
+        send(res, 504, {
+          error: 'spotify_timeout',
+          message: 'Spotify tidak merespons tepat waktu. Coba lagi sebentar.',
+        });
+        return;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
 
     /*
      * Sebagian error Spotify (mis. "Active premium subscription required…")

@@ -18,6 +18,8 @@ export class SpotifyApiError extends Error {
 
 export const MARKET = 'ID';
 let spotifyCooldownUntil = 0;
+let spotifyCooldownCode: 'rate_limited' | 'quota_exceeded' = 'rate_limited';
+let spotifyCooldownMessage = 'Spotify sedang membatasi pencarian untuk sementara. Coba lagi sebentar lagi.';
 
 function pickImage(images: SpotifyImage[] | undefined, size: 'small' | 'large'): string | null {
   if (!images || images.length === 0) return null;
@@ -47,8 +49,7 @@ export function toTrack(track: SpotifyTrack): Track {
 
 async function api<T>(endpoint: string, params?: Record<string, string | number | undefined>): Promise<T> {
   if (Date.now() < spotifyCooldownUntil) {
-    const waitSeconds = Math.ceil((spotifyCooldownUntil - Date.now()) / 1000);
-    throw new SpotifyApiError('rate_limited', `Spotify sedang membatasi pencarian. Coba lagi dalam ${waitSeconds} detik.`);
+    throw new SpotifyApiError(spotifyCooldownCode, spotifyCooldownMessage);
   }
 
   const search = new URLSearchParams({ endpoint });
@@ -58,8 +59,21 @@ async function api<T>(endpoint: string, params?: Record<string, string | number 
     }
   }
 
-  const response = await fetch(`/api/spotify?${search.toString()}`);
-  const text = await response.text();
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`/api/spotify?${search.toString()}`, { signal: controller.signal });
+    text = await response.text();
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new SpotifyApiError('timeout', 'Spotify terlalu lama merespons. Coba lagi sebentar.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
   let payload: unknown = null;
   try {
     payload = text ? JSON.parse(text) : null;
@@ -70,7 +84,7 @@ async function api<T>(endpoint: string, params?: Record<string, string | number 
   if (!response.ok) {
     const payloadError = payload as
       | {
-          error?: string | { status?: number; message?: string };
+          error?: string | { status?: number; message?: string; reason?: string };
           message?: string;
         }
       | null;
@@ -91,11 +105,21 @@ async function api<T>(endpoint: string, params?: Record<string, string | number 
 
     if (response.status === 429) {
       const retryAfter = Number(response.headers.get('retry-after'));
-      const retrySeconds = Number.isFinite(retryAfter) && retryAfter > 0
-        ? Math.min(300, Math.ceil(retryAfter))
-        : 15;
+      const retrySeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : 30;
+      const reason = nested?.reason ?? (payloadError as { reason?: string } | null)?.reason;
       spotifyCooldownUntil = Date.now() + retrySeconds * 1000;
-      throw new SpotifyApiError('rate_limited', `Spotify sedang membatasi pencarian. Coba lagi dalam ${retrySeconds} detik.`);
+      if (reason === 'QUOTA_EXCEEDED') {
+        spotifyCooldownCode = 'quota_exceeded';
+        spotifyCooldownMessage = 'Kuota pencarian Spotify untuk aplikasi Nada sedang habis. Coba lagi nanti; lagu lokal tetap bisa diputar.';
+      } else {
+        spotifyCooldownCode = 'rate_limited';
+        spotifyCooldownMessage = 'Spotify sedang membatasi pencarian untuk sementara. Coba lagi sebentar lagi.';
+      }
+      throw new SpotifyApiError(spotifyCooldownCode, spotifyCooldownMessage);
+    }
+
+    if (response.status === 504) {
+      throw new SpotifyApiError('timeout', 'Spotify terlalu lama merespons. Coba lagi sebentar.');
     }
 
     if (response.status === 403 && /premium/i.test(raw)) {
