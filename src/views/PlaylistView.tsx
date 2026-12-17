@@ -4,7 +4,7 @@ import { useLibrary } from '../lib/library';
 import { searchTracks, SpotifyApiError } from '../lib/spotify';
 import { displayAlbum, formatTime } from '../lib/format';
 import { Artwork } from '../components/Artwork';
-import { IconClose, IconEdit, IconPause, IconPlay, IconPlus, IconSearch, IconShuffle, IconTrash, IconVideo } from '../components/Icons';
+import { IconArrowLeft, IconClose, IconEdit, IconPause, IconPlay, IconPlus, IconSearch, IconShuffle, IconTrash, IconVideo } from '../components/Icons';
 
 interface PlaylistViewProps {
   queue: Track[];
@@ -238,7 +238,10 @@ export function PlaylistView({ queue, availableTracks, ownerName, ownerImage, se
           <input ref={coverInput} className="playlist-cover-input" type="file" accept="image/*" onChange={handleCover} />
         </div>
         <div className="playlist-hero__info">
-          <button type="button" className="playlist-back" onClick={() => onSelectPlaylist(null)} aria-label="Kembali ke playlist" title="Kembali ke playlist">‹ <span>Playlist</span></button>
+          <button type="button" className="playlist-back" onClick={() => onSelectPlaylist(null)} aria-label="Kembali ke daftar playlist" title="Kembali ke daftar playlist">
+            <span className="playlist-back__icon" aria-hidden="true"><IconArrowLeft size={16} /></span>
+            <span className="playlist-back__label">Playlist</span>
+          </button>
           <span className="eyebrow">Playlist Nada</span>
           {editing ? (
             <form className="playlist-name-form" onSubmit={saveName}>
